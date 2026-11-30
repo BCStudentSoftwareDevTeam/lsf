@@ -190,7 +190,7 @@ def getAllocationSummary(termCode, dept):
 
 
 def getOverAllocatedBands(allocationBands):
-"""Identify over-allocated Primary and Secondary hour bands based on contract and slot counts."""
+    """Identify over-allocated Primary and Secondary hour bands based on contract and slot counts."""
     overAllocatedBands = []
     usedAtOrAbove = {}
     allocatedAtOrAbove = {}
