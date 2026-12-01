@@ -1,4 +1,4 @@
-from datetime import date
+import datetime
 import re
 import types
 from fpdf import FPDF
@@ -8,7 +8,6 @@ from flask import render_template , flash, redirect, url_for, request, g, sessio
 from flask_login import current_user, login_required
 from app.controllers.main_routes import *
 from app.models.user import *
-from app.models import status
 from app.models.laborStatusForm import *
 from app.models.formHistory import *
 from app.models.overloadForm import *
