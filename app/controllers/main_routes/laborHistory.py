@@ -87,7 +87,7 @@ def laborhistory(id):
                 form.displayStatus = "Release Pending" if str(related.status) == "Pending" else "Released"
 
         return render_template('main/formHistory.html',
-    				            title=('History'),
+    				            title=('Contract History'),
                                 student = student,
                                 username=currentUser.username,
                                 laborStatusFormList = laborStatusFormList,
@@ -97,7 +97,7 @@ def laborhistory(id):
 
 
     except Exception as e:
-        print("Error Loading Student Labor History", e)
+        print("Error Loading Student Contract History", e)
         return render_template('errors/500.html'), 500
 
 @main_bp.route("/laborHistory/download" , methods=['POST'])
