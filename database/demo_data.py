@@ -3,6 +3,8 @@ Chech phpmyadmin to see if your changes are reflected
 This file will need to be changed if the format of models changes (new fields, dropping fields, renaming...)'''
 
 from datetime import *
+from app import app
+
 from app.models.Tracy import db
 from app.models.Tracy.studata import STUDATA
 from app.models.Tracy.stuposn import STUPOSN
@@ -15,6 +17,7 @@ from app.models.term import Term
 from app.models.laborStatusForm import LaborStatusForm
 from app.models.formHistory import FormHistory
 from app.models.notes import Notes
+from app.models.emailTracker import EmailTracker
 
 print("Inserting data for demo and testing purposes")
 
@@ -80,6 +83,21 @@ bothStudents = [
                 "ADVISOR":"Jan Pearce",
                 "STU_EMAIL":"makindeo@berea.edu",
                 "STU_CPO":"883",
+                "LAST_POSN":"TA",
+                "LAST_SUP_PIDM":"7"
+                },
+                {
+                "ID":"B00791326",
+                "PIDM":"10",
+                "FIRST_NAME":"Kafui",
+                "LAST_NAME":"Gle",
+                "CLASS_LEVEL":"Junior",
+                "ACADEMIC_FOCUS":"Computer Science",
+                "MAJOR":"Computer Science",
+                "PROBATION":"0",
+                "ADVISOR":"Jan Pearce",
+                "STU_EMAIL":"glek@berea.edu",
+                "STU_CPO":"200",
                 "LAST_POSN":"TA",
                 "LAST_SUP_PIDM":"7"
                 },
@@ -150,9 +168,10 @@ tracyStudents = [
 ]
 
 # Add students to Tracy db
-for student in (tracyStudents + bothStudents):
-    db.session.add(STUDATA(**student))
-    db.session.commit()
+with app.app_context():
+    for student in (tracyStudents + bothStudents):
+        db.session.add(STUDATA(**student))
+        db.session.commit()
 
 # Add the Student records
 students = []
@@ -254,9 +273,10 @@ positions = [
 
 ]
 # Add to Tracy db
-for position in positions:
-    db.session.add(STUPOSN(**position))
-    db.session.commit()
+with app.app_context():
+    for position in positions:
+        db.session.add(STUPOSN(**position))
+        db.session.commit()
 
 print(" * positions (TRACY) added")
 
@@ -351,18 +371,19 @@ non_supervisor_staffs = [
                         ]
 
 # Add to Tracy db
-for staff in staffs:
-    db.session.add(STUSTAFF(**staff))
-    db.session.commit()
+with app.app_context():
+    for staff in staffs:
+        db.session.add(STUSTAFF(**staff))
+        db.session.commit()
 
-    staff['legal_name'] = staff['FIRST_NAME'].strip()
-    del staff['FIRST_NAME']
-    Supervisor.get_or_create(**staff)
+        staff['legal_name'] = staff['FIRST_NAME'].strip()
+        del staff['FIRST_NAME']
+        Supervisor.get_or_create(**staff)
 
-# Add non Supervisor staffs to Tracy db
-for staff in non_supervisor_staffs:
-    db.session.add(STUSTAFF(**staff))
-    db.session.commit()
+    # Add non Supervisor staffs to Tracy db
+    for staff in non_supervisor_staffs:
+        db.session.add(STUSTAFF(**staff))
+        db.session.commit()
 
 print(" * staff added")
 
@@ -604,3 +625,18 @@ notes = [
        ]
 Notes.insert_many(notes).on_conflict_replace().execute()
 print(" * laborOfficeNotes added")
+
+
+#############################
+# Creates an emailTracker
+#############################
+EmailTracker.insert([{
+            "emailTrackerID": 1000000,
+            "formID": 2,
+            "date": "2026-06-18",
+            "recipient": "Julius Fritz",
+            "subject": "Labor Status Form Approved",
+            "template": 4,
+            "recipientEmails": "fritzj2@berea.edu",
+            "body": "super secret text that you cant read"
+        }]).on_conflict_replace().execute()
