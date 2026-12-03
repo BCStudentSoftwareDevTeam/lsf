@@ -3,7 +3,12 @@ var display_failed = [];
 var laborStatusFormNote = null;
 
 $(document).ready(function(){
-  $('#lsfTable').DataTable();
+  $('#lsfTable').DataTable({
+    language: {
+      lengthMenu: " _MENU_ entries per page",
+      search: "Search: "
+    },
+  });
   if($("#selectedDepartment").val()){ // prepopulates position on redirect from rehire button and checks whether department is in compliance.
     checkCompliance($("#selectedDepartment"));
     getDepartment($("#selectedDepartment"));

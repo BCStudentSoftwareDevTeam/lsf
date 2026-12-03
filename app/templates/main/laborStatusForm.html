@@ -3,12 +3,12 @@
 {% block styles %}
 {{super()}}
 <link rel="stylesheet" href="/static/css/laborStatusForm.css?u={{lastStaticUpdate}}" type="text/css"/>
-<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/v/bs/dt-1.10.21/b-1.6.2/datatables.min.css"/>
+<link href="https://cdn.datatables.net/v/dt/dt-2.1.6/datatables.min.css" rel="stylesheet">
 {% endblock %}
 
 ​{% block scripts %}
 {{super()}}
-<script type="text/javascript" src="https://cdn.datatables.net/v/bs/dt-1.10.21/b-1.6.2/datatables.min.js"></script>
+<script src="https://cdn.datatables.net/v/dt/dt-2.1.6/datatables.min.js"></script>
 <script type=text/javascript src="{{url_for('static', filename='js/laborStatusForm.js')}}?u={{lastStaticUpdate}}"></script>
 {% endblock %}
 
@@ -126,7 +126,7 @@
   <div class="form-group col-xs-12">
       <div  class="form-group col-xs-6" id="startDateStyle">
         <!--datePicker for start date-->
-        <label for="dateTimePicker1" id="datePickerStart"><span class="tooltip-right" data-tooltip="Required">Start Date<span class="required-mark">*</span></span></label>
+        <label for="dateTimePicker1" id="datePickerStart"><span class="tooltip-right" data-tooltip="Required">Start Date <span class="required-mark">*</span></span></label>
           <div class='input-group date'>
             <input type='text' class="form-control disable datePicker" id='dateTimePicker1' name="startDate" placeholder="Start Date" data-width="320px" onchange="updateDate(this)" readonly/>
             <span class="input-group-addon" id="calendarIcon1">
@@ -136,7 +136,7 @@
       </div>
       <div class="form-group col-xs-6" id ="endDateStyle">
         <!--datePicker for End date-->
-      <label for="dateTimePicker2" id="datePickerEnd"><span class="tooltip-right" data-tooltip="Required">End Date<span class="required-mark">*</span></span></label>
+      <label for="dateTimePicker2" id="datePickerEnd"><span class="tooltip-right" data-tooltip="Required">End Date <span class="required-mark">*</span></span></label>
         <div class='input-group date'>
             <input type='text' class="form-control disable datePicker" id='dateTimePicker2' name="endDate" placeholder="End Date" data-width="320px" onchange="updateDate(this)" readonly/>
             <span class="input-group-addon" id="calendarIcon2">
@@ -153,7 +153,7 @@
 
   <div class= "form-group ">
       <!-- selectpicker for student  -->
-      <label for="student"><span class="tooltip-right" data-tooltip="Required">Student<span class="required-mark">*</span></span></label>
+      <label for="student"><span class="tooltip-right" data-tooltip="Required">Student <span class="required-mark">*</span></span></label>
         <select class="selectpicker disable stu"
                 name='student'
                 id='student'
@@ -171,7 +171,7 @@
   </div>
   <div class= "form-group " id="positionDiv">
       <!--selectpicker for position-->
-      <label for="position"><span class="tooltip-right" data-tooltip="Required">Position (WLS)<span class="required-mark">*</span></span></label>
+      <label for="position"><span class="tooltip-right" data-tooltip="Required">Position (WLS) <span class="required-mark">*</span></span></label>
         <select class="selectpicker disable"
                 name='position'
                 id='position'
@@ -183,7 +183,7 @@
     </div>
     <div id="JobTypes" class= "form-group ">
         <!--selectpicker for Job type-->
-        <label for="jobType"><span class="tooltip-right" data-tooltip="Required">Job Type<span class="required-mark">*</span></span></label>
+        <label for="jobType"><span class="tooltip-right" data-tooltip="Required">Job Type <span class="required-mark">*</span></span></label>
           <select class="selectpicker disable"
                   name='jobType'
                   id='jobType'
@@ -199,7 +199,7 @@
     </div>
     <div id="hoursPerWeek" class= "form-group ">
         <!--selectpicker for hrs per week-->
-        <label for="selectedHoursPerWeek"><span class="tooltip-right" data-tooltip="Required">Hours Per Week<span class="required-mark">*</span></span></label>
+        <label for="selectedHoursPerWeek"><span class="tooltip-right" data-tooltip="Required">Hours Per Week <span class="required-mark">*</span></span></label>
           <select class="selectpicker disable"
                   name='selectedHoursPerWeek'
                   id='selectedHoursPerWeek'
@@ -212,7 +212,7 @@
     </div>
     <div id="contractHours" class= "form-group " hidden>
     <!-- Contract hours for breaks -->
-       <label for="selectedContractHours"><span class="tooltip-right" data-tooltip="Required">Total Contract Hours<span class="required-mark">*</span></span></label>
+       <label for="selectedContractHours"><span class="tooltip-right" data-tooltip="Required">Total Contract Hours <span class="required-mark">*</span></span></label>
          <input class="form-control quantity disable"
                  type = "number"
                  name='contractHours'
@@ -233,9 +233,13 @@
           value = "formSubmission"
           onclick="checkIfFreshman();">Add Student
   </button>
+  <div style="margin-top:5px;"><b>*Note that adding a student means adding their status form</b></div>
 </div>
-  <br />
-    <table class="table table-striped" class="display" id="lsfTable">
+<br></br>
+
+
+<h3>Recently Added Students</h3>
+    <table class="table table-striped" id="lsfTable">
       <thead>
         <tr>
           <th id ='studentName'>Student </th>
@@ -262,22 +266,6 @@
         {% endfor %}
       <tbody id='tbodyid'></tbody>
     </table>
-  <div class="col-md-12" id="reviewButton">
-    <div class="button-container">
-    <button type="button disable"
-            class="btn btn-danger"
-            name = "pageReset"
-            id="resetButton0"
-            value = "formSubmission"
-            onclick="pageResetConfirmation()">Clear Forms</button>
-    <button type="button disable"
-            class="btn btn-primary"
-            name = "formSubmission"
-            id="reviewButton0"
-            value = "formSubmission"
-            onclick="reviewButtonFunctionality()">Review</button>
-    </div>
-  </div>
   {% include "snips/LSFModals.html" %}
 </div>
 </form>
