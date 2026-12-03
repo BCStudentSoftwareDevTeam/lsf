@@ -1,11 +1,17 @@
-from app.config.loadConfig import get_secret_cfg
 from peewee import DoesNotExist
 import sqlalchemy
 from app.models.Tracy import db
 from app.models.Tracy.stuposn import STUPOSN
 from app.models.Tracy.studata import STUDATA
 from app.models.Tracy.stustaff import STUSTAFF
+from app.models.supervisor import Supervisor
+from app.models.student import Student
 from app import app
+
+
+
+class InvalidUserException(Exception):
+    pass
 
 class InvalidQueryException(Exception):
     pass
@@ -14,9 +20,6 @@ class Tracy():
     """
     A data access object for our Tracy queries.
     """
-
-    def __init__(self):
-        secret_conf = get_secret_cfg()
 
     #######################################
 
@@ -152,3 +155,4 @@ class Tracy():
             student = self.getStudentFromEmail(email)
             if student:
                 return "Student"
+

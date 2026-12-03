@@ -1,37 +1,32 @@
+import os
+
 from flask import Flask
-import yaml
+from flask_restful import Api
 from flask_bootstrap import Bootstrap
+from playhouse.shortcuts import model_to_dict, dict_to_model
 
 
 app = Flask(__name__)
 bootstrap = Bootstrap(app)
-# login = LoginManager(app)  #FIXME: needs configured with our dev/prod environment handlers
+api = Api(app)
 
-def load_config(file):
-    with open(file, 'r') as ymlfile:
-        cfg = yaml.load(ymlfile, Loader=yaml.FullLoader)
-    return cfg
+app.env = os.environ.get('APP_ENV', 'production')
+from app.config.loadConfig import get_secret_cfg
+app.config.update(get_secret_cfg())
+print (" * Environment:", app.env)
+app.config['ENV'] = app.env
 
-cfg = load_config("app/config/secret_config.yaml")
-app.secret_key = cfg["secret_key"]
+app.secret_key = app.config["secret_key"]
 
-app.config['use_shibboleth'] = False
-if app.config['ENV'] == 'production':
-    app.config['use_shibboleth'] = True
-
-app.config['use_tracy'] = False
-if app.config['ENV'] in ('production','staging'):
-    app.config['use_tracy'] = True
-
-app.config['use_banner'] = False
-if app.config['ENV'] in ('production','staging'):
-    app.config['use_banner'] = True
+app.config['use_shibboleth'] = (app.config['ENV'] == 'production')
+app.config['use_tracy'] = (app.config['ENV'] in ('production','staging'))
+if 'use_banner' not in app.config.keys():
+    app.config['use_banner'] = (app.config['ENV'] in ('production','staging'))
 
 # Record and output queries if requested
-app.config['show_queries'] = cfg["show_queries"] if "show_queries" in cfg else False
 from flask import session
 from peewee import BaseQuery
-if app.config['show_queries']:
+if app.config.get('show_queries'):
     old_execute = BaseQuery.execute
     def new_execute(*args, **kwargs):
         if session:
@@ -39,8 +34,9 @@ if app.config['show_queries']:
                 session['querycount'] = 0
 
             session['querycount'] += 1
-            print("**Running query {}**".format(session['querycount']))
-            print(args[0])
+            if app.config.get('show_queries'): # in case we selectively disable
+                print("**Running query {}**".format(session['querycount']))
+                print(args[0])
         return old_execute(*args, **kwargs)
     BaseQuery.execute = new_execute
 
@@ -56,6 +52,33 @@ app.register_blueprint(admin_bp)
 from app.controllers.errors_routes import error as errors_bp
 app.register_blueprint(errors_bp)
 
+from app.controllers.api_routes.routes import initializeApiRoutes
+initializeApiRoutes(api)
+
+from flask import g
+from app.models.user import User
+from app.login_manager import require_login
+@app.before_request
+def load_user():
+    try: 
+        g.currentUser = dict_to_model(User, session['currentUser'])
+    except Exception as e:
+        user = require_login()
+        session['currentUser'] = model_to_dict(user)
+        g.currentUser = user
+
+from app.models.term import Term
+from app.login_manager import getOpenTerm
+@app.before_request
+def load_openTerm():
+    try: 
+        g.openTerm = dict_to_model(Term, session['openTerm'])
+    except Exception as e:
+        term = getOpenTerm()
+        if term:
+            session['openTerm'] = model_to_dict(term)
+        g.openTerm = term
+        
 @app.context_processor
 def inject_environment():
     return dict(env=app.config['ENV'])

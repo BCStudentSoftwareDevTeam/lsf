@@ -1,20 +1,51 @@
+<button id="sidebar-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#FFFFFF" class="bi bi-list" viewBox="0 0 16 16">
+    <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+  </svg>
+ </button>
+ <div id="sidebar-overlay"></div>
+ 
 <div id="sidebar" class="col-sm-2">
     <nav class="navbar">
       <!-- Logo -->
-      <div id="logo"><img src="/static/labor-logo.png" title="Labor Program Logo" /></div>
-      {% if currentUser.student %}
-      <div class="container-fluid">
-          <div class="panel-group" >
-              <div class="panel panel-default">
-                <a href='/laborHistory/{{currentUser.student.ID}}'>
-                    <div class="panel-heading">
-                        <h4>Labor History</h4>
-                    </div>
-                </a>
-            </div>
+      <div id="logo"><img src="/static/labor-logo.png" title="Berea's Work College Program Logo" /></div>
+
+{% if currentUser.isLaborDepartmentStudent %}
+  <div class="container-fluid">
+    <div class="panel-group">
+      <div class="panel panel-default">
+        <a href='/laborHistory/{{currentUser.student.ID}}'>
+          <div class="panel-heading">
+            <h4>History</h4>
           </div>
-       </div>
-      {% endif %}
+        </a>
+      </div>
+      <div class="panel panel-default">
+        <a href="/admin/pendingForms/pendingLabor">
+          <div class="panel-heading {% if request.path == '/admin/pendingForms/pendingLabor' or request.path == '/admin/pendingForms/pendingAdjustment' or request.path == '/admin/pendingForms/pendingOverload' or request.path == '/admin/pendingForms/pendingRelease' %} active {% endif %}" tabindex="9">
+            <h4>Pending Forms</h4>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+{% elif currentUser.student %}
+  <!-- Regular student content (only if NOT a labor department student) -->
+  <div class="container-fluid">
+    <div class="panel-group">
+      <div class="panel panel-default">
+        <a href='/laborHistory/{{currentUser.student.ID}}'>
+          <div class="panel-heading">
+            <h4>Work History</h4>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+  
+
+
       {% if currentUser.supervisor %}
         <div class="container-fluid">
           <div class="panel panel-default">
@@ -24,13 +55,17 @@
                   </div>
               </a>
           </div>
+      {% endif %}
+      {% if currentUser.supervisor or (currentUser.student and currentUser.isLaborAdmin) %}
           <div class="panel panel-default">
             <a class="adminTest" href="/laborstatusform">
-                <div {% if request.path =="/laborstatusform" %} class="panel-heading active"{% endif %} class="panel-heading" tabindex="5">
-                      <h4>New Labor Status Form</h4>
+                <div {% if request.path == "/laborstatusform" %} class="panel-heading active"{% endif %} class="panel-heading" tabindex="5">
+                      <h4>New Status Form</h4>
                   </div>
               </a>
           </div>
+      {% endif %}
+      {% if currentUser.supervisor or (currentUser.student and currentUser.isLaborAdmin) %}
           <div class="panel panel-default">
             <a class="adminTest" href="/main/search">
                 <div {% if request.path =="/main/search" %} class="panel-heading active"{% endif %} class="panel-heading" tabindex="7">
@@ -38,8 +73,12 @@
                   </div>
               </a>
           </div>
+      {% endif %}
+
+      {% if currentUser.supervisor %} 
         </div>
       {% endif %}
+
       {% if currentUser.isLaborAdmin or currentUser.isFinancialAidAdmin or currentUser.isSaasAdmin %}
       <!-- If the current user is an admin, then we want to
           create the 'Administration' tab in the sidebar for them.-->
@@ -48,13 +87,13 @@
             <div class="panel panel-default">
                 <a id="admin-toggle" data-toggle="collapse" href="#admin">
                     <div class="panel-heading"tabindex="8">
-                        <h4>Administration</h4>
+                        <h4>Administration <i class="bi bi-chevron-down"></i></h4>
                     </div>
                 </a>
                 <div id="admin" class='panel-collapse {% if request.path[:6] != "/admin"%} collapse {% endif %}'>
                   {% if currentUser.isLaborAdmin %}
                   <ul id="admindropdown" class="panel panel-default">
-                    <a href="/admin/pendingForms/pendingLabor"><li class="panel-heading {% if request.path == "/admin/pendingForms/pendingLabor" or request.path == "/admin/pendingForms/pendingAdjustment" or request.path == "/admin/pendingForms/pendingOverload" or request.path == "/admin/pendingForms/pendingRelease" %} active {% endif %}" tabindex="9"><h4>Pending Forms</h4></li></a>
+                     <a href="/admin/pendingForms/pendingLabor"><li class="panel-heading {% if request.path == "/admin/pendingForms/pendingLabor" or request.path == "/admin/pendingForms/pendingAdjustment" or request.path == "/admin/pendingForms/pendingOverload" or request.path == "/admin/pendingForms/pendingRelease" %} active {% endif %}" tabindex="9"><h4>Pending Forms</h4></li></a>
                     {#  <a href="/admin/adminOverload"><li class="panel-heading {% if request.path =="/admin/adminOverload" %} active{% endif %}" tabindex="10"><h4>Overload Forms</h4></li></a> #}
                     {#  <a href="/"><li class="panel-heading {% if request.path =="/" %} active{% endif %}" tabindex="11"><h4>Past Forms</h4></li></a> #}
                     <a href="/admin/termManagement"><li class="panel-heading {% if request.path =="/admin/termManagement" %} active{% endif %}" tabindex="12"><h4>Manage Terms</h4></li></a>

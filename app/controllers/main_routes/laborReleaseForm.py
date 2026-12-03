@@ -24,15 +24,17 @@ def laborReleaseForm(laborStatusKey):
     if not currentUser.isLaborAdmin:       # Not an admin
         if currentUser.student and not currentUser.supervisor:
             return redirect('/laborHistory/' + currentUser.student.ID)
-
     forms = LaborStatusForm.select().distinct().where(LaborStatusForm.laborStatusFormID == laborStatusKey)
-
+    laborAdmins = (User.select(User, Supervisor).join(Supervisor)
+                       .where(User.isLaborAdmin == True)
+                       .order_by(+fn.COALESCE(Supervisor.preferred_name, Supervisor.legal_name), +Supervisor.LAST_NAME)
+                    )
     if(request.method == 'POST'):
         try:
             historyForms = FormHistory.select().where((FormHistory.formID == laborStatusKey) & (FormHistory.releaseForm != None))
             if historyForms:
                 for form in historyForms:
-                    if form.status.statusName != "Denied":
+                    if "Denied" not in form.status.statusName: # we have two denied statuses
                         # If there is currently a pending labor release form for the labor status form
                         # then the user should not be able submit another one
                         message = "An error has occurred. {0} {1} already has a 'Pending' Labor Release Form.".format(historyForms[0].formID.studentSupervisee.FIRST_NAME, historyForms[0].formID.studentSupervisee.LAST_NAME)
@@ -42,16 +44,16 @@ def laborReleaseForm(laborStatusKey):
             # will be able to submit a labor release form. This section will create the new
             # labor release form, and a new form in the form history table.
             laborStatusForiegnKey = LaborStatusForm.get(LaborStatusForm.laborStatusFormID == laborStatusKey)
-            formHistoryID = FormHistory.get(FormHistory.formID == laborStatusKey) #need formHistoryID for emailHandler
             datepickerDate = request.form.get("date")
             releaseDate = datetime.strptime(datepickerDate, "%m/%d/%Y").strftime("%Y-%m-%d")
             releaseReason = request.form.get("notes")
             releaseCondition = request.form.get("condition")
-
-            createLaborReleaseForm(currentUser, laborStatusForiegnKey, releaseDate, releaseCondition, releaseReason)
-
-            email = emailHandler(formHistoryID.formHistoryID)
-            email.laborReleaseFormSubmitted()
+            releaseContactUsername = request.form.get("contactPerson")
+            releaseContactPerson = User.get(User.username == releaseContactUsername)
+            releaseContactFullName = releaseContactPerson.fullName
+            newFormHistory = createLaborReleaseForm(currentUser, laborStatusForiegnKey, releaseDate, releaseCondition, releaseReason, releaseContactPerson)
+            email = emailHandler(newFormHistory.formHistoryID)
+            email.laborReleaseFormSubmitted(releaseContactUsername, releaseContactFullName)
             # Once all the forms are created, the user gets redirected to the
             # home page and gets a flash message telling them the forms were
             # submiteds
@@ -66,14 +68,16 @@ def laborReleaseForm(laborStatusKey):
             return redirect(url_for("main.supervisorPortal"))
     return render_template('main/laborReleaseForm.html',
 				            title=('Labor Release Form'),
-                            forms = forms
+                            forms = forms,
+                            laborAdmins=laborAdmins
                           )
 
-def createLaborReleaseForm(currentUser, laborStatusForiegnKey, releaseDate, releaseCondition, releaseReason, status="Pending", reviewedDate=None, reviewedBy=None):
+def createLaborReleaseForm(currentUser, laborStatusForiegnKey, releaseDate, releaseCondition,  releaseReason, releaseContactPerson, status="Pending", reviewedDate=None, reviewedBy=None):
     newLaborReleaseForm = LaborReleaseForm.create(
                                 conditionAtRelease = releaseCondition,
                                 releaseDate = releaseDate,
-                                reasonForRelease = releaseReason
+                                reasonForRelease = releaseReason,
+                                contactPerson= releaseContactPerson
                                 )
     historytype = HistoryType.get(HistoryType.historyTypeName == "Labor Release Form")
     status = Status.get(Status.statusName == status)
@@ -90,3 +94,5 @@ def createLaborReleaseForm(currentUser, laborStatusForiegnKey, releaseDate, rele
                                 status = status.statusName,
                                 rejectReason = None
                                 )
+    return newFormHistory
+

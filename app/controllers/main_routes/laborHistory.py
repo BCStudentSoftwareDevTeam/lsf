@@ -1,4 +1,10 @@
-from flask import render_template , flash, redirect, url_for, request, g, jsonify, current_app, send_file
+import datetime
+import re
+import types
+from fpdf import FPDF
+from urllib.parse import urlparse
+
+from flask import render_template , flash, redirect, url_for, request, g, session, jsonify, current_app, send_file, json, make_response
 from flask_login import current_user, login_required
 from app.controllers.main_routes import *
 from app.models.user import *
@@ -6,69 +12,92 @@ from app.models.laborStatusForm import *
 from app.models.formHistory import *
 from app.models.overloadForm import *
 from app.models.department import *
-from app.models.student import *
+from app.models.student import Student 
+from app.models.emailTracker import EmailTracker
 from app.controllers.errors_routes.handlers import *
 from app.login_manager import require_login
-from flask import json
-from flask import make_response
-import datetime
-import re
-from app import cfg
-from app.controllers.main_routes.download import CSVMaker
-from fpdf import FPDF
+from app.logic.download import CSVMaker
 from app.logic.buttonStatus import ButtonStatus
 from app.logic.tracy import Tracy
 from app.models.supervisor import Supervisor
 from app.models.department import Department
-from app.models.studentLaborEvaluation import StudentLaborEvaluation
 from app.models.formHistory import FormHistory
 from app.logic.tracy import Tracy
 from app.logic.userInsertFunctions import getOrCreateStudentRecord
+from app.logic.utils import setReferrerPath
+from app.logic.download import saveFormSearchResult, retrieveFormSearchResult
 
 @main_bp.route('/laborHistory/<id>', methods=['GET'])
-@main_bp.route('/laborHistory/<departmentName>/<id>', methods=['GET'])
-def laborhistory(id, departmentName = None):
+def laborhistory(id):
+    setReferrerPath()
     try:
         currentUser = require_login()
-        if not currentUser:                    # Not logged in
+        if not currentUser:
             return render_template('errors/403.html'), 403
         student = getOrCreateStudentRecord(bnumber=id)
-        studentForms = FormHistory.select().join_from(FormHistory, LaborStatusForm).join_from(FormHistory, HistoryType).where(FormHistory.formID.studentSupervisee == student,
-        FormHistory.historyType.historyTypeName == "Labor Status Form").order_by(FormHistory.formID.startDate.desc())
-        authorizedForms = set(studentForms)
+        studentForms = (FormHistory.select(FormHistory, LaborStatusForm.termCode, LaborStatusForm.jobType, LaborStatusForm.startDate)
+                                   .join_from(FormHistory, LaborStatusForm)
+                                   .join_from(FormHistory, HistoryType)
+                                   .where(FormHistory.formID.studentSupervisee == student, 
+                                          FormHistory.historyType.historyTypeName == "Labor Status Form"))
+        authorizedForms = studentForms.distinct()
         if not currentUser.isLaborAdmin:
             # View only your own form history
             if currentUser.student and not currentUser.supervisor:
                 if currentUser.student.ID != id:
                     return redirect('/laborHistory/' + currentUser.student.ID)
             elif currentUser.supervisor and not currentUser.student:
-                supervisorForms = FormHistory.select() \
-                                  .join_from(FormHistory, LaborStatusForm) \
-                                  .where((FormHistory.formID.supervisor == currentUser.supervisor.ID) | (FormHistory.createdBy == currentUser)) \
-                                  .distinct()
-                deptForms = FormHistory.select() \
-                                  .join(LaborStatusForm) \
-                                  .join( Department) \
-                                  .where(FormHistory.formID.department.DEPT_NAME == currentUser.supervisor.DEPT_NAME) \
-                                  .distinct()
-                authorizedForms = set(studentForms).intersection(set(supervisorForms).union(set(deptForms)))
+                supervisorForms = (FormHistory.select(FormHistory, LaborStatusForm.termCode, LaborStatusForm.jobType)
+                                              .join_from(FormHistory, LaborStatusForm)
+                                              .where((FormHistory.formID.supervisor == currentUser.supervisor.ID) | (FormHistory.createdBy == currentUser))
+                                              .distinct())
+                authorizedForms = studentForms.intersect(supervisorForms).order_by(LaborStatusForm.jobType)
 
 
                 if len(authorizedForms) == 0:
                     return render_template('errors/403.html'), 403
-        authorizedForms = sorted(authorizedForms,key=lambda f:f.reviewedDate if f.reviewedDate else f.createdDate, reverse=True)
+
+        authorizedForms = list(authorizedForms.objects())
+        authorizedForms.sort(key=lambda f: f.startDate or datetime.date.min, reverse=True)
+        downloadId = saveFormSearchResult("Labor History", authorizedForms, "studentHistory")
+
         laborStatusFormList = ','.join([str(form.formID.laborStatusFormID) for form in studentForms])
-        return render_template( 'main/formHistory.html',
-    				            title=('Labor History'),
+        # modify status display for overload and release forms
+        formIds = [form.formID for form in authorizedForms]
+
+        relatedForms = (FormHistory.select().where(
+                     (FormHistory.formID.in_(formIds)) &
+                     ((FormHistory.releaseForm.is_null(False)) | (FormHistory.overloadForm.is_null(False)) | (FormHistory.adjustedForm.is_null(False)))
+                 ))
+
+        formMap = {form.formID.laborStatusFormID: form for form in authorizedForms}
+
+        # initialize displayStatus with each form's base status
+        for form in authorizedForms:
+            form.displayStatus = str(form.status)
+        # iterate once over relatedForms and update each form displayStatus
+        for related in relatedForms:
+            form = formMap.get(related.formID.laborStatusFormID)
+
+            if related.overloadForm:
+                form.displayStatus = "Overload " + str(related.status)
+            if related.adjustedForm:
+                form.displayStatus = "Adjustment " + str(related.status)
+            if related.releaseForm:
+                form.displayStatus = "Release Pending" if str(related.status) == "Pending" else "Released"
+
+        return render_template('main/formHistory.html',
+    				            title=('Contract History'),
                                 student = student,
                                 username=currentUser.username,
                                 laborStatusFormList = laborStatusFormList,
                                 authorizedForms = authorizedForms,
-                                departmentName = departmentName
+                                downloadId = downloadId
                               )
 
+
     except Exception as e:
-        print("Error Loading Student Labor History", e)
+        print("Error Loading Student Contract History", e)
         return render_template('errors/500.html'), 500
 
 @main_bp.route("/laborHistory/download" , methods=['POST'])
@@ -77,13 +106,19 @@ def downloadFormHistory():
     This function is called when the download button is pressed.  It runs a function for writing to an excel sheet that is in download.py.
     This function downloads the created excel sheet of the history from the page.
     """
-    try:
-        data = request.form
-        historyList = data["listOfForms"].split(',')
-        excel = CSVMaker("studentHistory", historyList, includeEvals = True)
-        return send_file(excel.relativePath, mimetype='text/csv', as_attachment=True, attachment_filename=excel.relativePath.split('/').pop())
-    except:
-        return render_template('errors/500.html'), 500
+    formSearchResults = retrieveFormSearchResult(request.form.get('downloadId'))
+    if not formSearchResults:
+        print(f"[ERROR] Missing or invalid download ID for student labor history.")
+        return "", 500
+
+    formSearchResultIds = json.loads(formSearchResults.formHistoryIds)
+    formHistories = FormHistory.select().where(FormHistory.formHistoryID.in_(formSearchResultIds)).order_by(-FormHistory.createdDate)
+    excel = CSVMaker(
+        formSearchResults.searchType,
+        requestedLSFs=formHistories, 
+        additionalSpreadsheetFields=[],
+    )
+    return send_file(excel.relativePath, mimetype='text/csv', as_attachment=True, download_name=excel.relativePath.split('/').pop())
 
 @main_bp.route('/laborHistory/modal/<statusKey>', methods=['GET'])
 def populateModal(statusKey):
@@ -96,11 +131,15 @@ def populateModal(statusKey):
         currentUser = require_login()
         if not currentUser:                    # Not logged in
             return render_template('errors/403.html'), 403
-        forms = FormHistory.select().where(FormHistory.formID == statusKey).order_by(FormHistory.createdDate.desc(), FormHistory.formHistoryID.desc())
+
+        forms = (FormHistory.select().where(FormHistory.formID == statusKey).order_by(FormHistory.createdDate.desc(), FormHistory.formHistoryID.desc()))
+        # Find the FormHistory entry that has an overloadForm (same as overload modal behavior)
+        overload_history = None
+        for f in forms:
+            if f.overloadForm is not None:
+                overload_history = f
+                break
         statusForm = LaborStatusForm.get(LaborStatusForm.laborStatusFormID == statusKey)
-        student = Student.get(Student.ID == statusForm.studentSupervisee)
-        currentDate = datetime.date.today()
-        pendingformType = None
         first = True  # temp variable to determine if this is the newest form
         for form in forms:
             if first:
@@ -120,31 +159,46 @@ def populateModal(statusKey):
 
                 if form.adjustedForm.fieldAdjusted == "position": # if position field has been changed in adjust form then retriev position name.
                     newPosition = Tracy().getPositionFromCode(newValue)
-                    oldPosition = Tracy().getPositionFromCode(oldValue)
+                    try:
+                        oldPosition = Tracy().getPositionFromCode(oldValue)
+                    except:
+                        oldPosition = types.SimpleNamespace(POSN_TITLE="Unknown - " + oldValue, WLS="?")
+
                     # temporarily storing the new position name in new value, and old position name in old value
                     # because we want to show these information in the hmtl template.
                     form.adjustedForm.newValue = newPosition.POSN_TITLE + " (" + newPosition.WLS+")"
                     form.adjustedForm.oldValue = oldPosition.POSN_TITLE + " (" + oldPosition.WLS+")"
 
                 if form.adjustedForm.fieldAdjusted == "department":
-                    newDepartment = Department.get(Department.ORG == newValue)
-                    oldDepartment = Department.get(Department.ORG == oldValue)
-                    form.adjustedForm.newValue = newDepartment.DEPT_NAME
-                    form.adjustedForm.oldValue = oldDepartment.DEPT_NAME
-                # Converts the field adjusted value out of camelcase into a more readable format to be displayed on the front end
+                    newDepartment = Department.get_or_none(Department.ORG == newValue)
+                    oldDepartment = Department.get_or_none(Department.ORG == oldValue)
+                    form.adjustedForm.newValue = newDepartment.DEPT_NAME if newDepartment else "Unknown " + newValue
+                    form.adjustedForm.oldValue = oldDepartment.DEPT_NAME if oldDepartment else "Unknown " + oldValue
+
+
+                # Convert the field adjusted value out of camelcase into a more readable format
                 form.adjustedForm.fieldAdjusted = re.sub(r"(\w)([A-Z])", r"\1 \2", form.adjustedForm.fieldAdjusted).title()
+        approveLink = f"{request.host_url}studentResponse/confirm?token={statusForm.confirmationToken}"
+           
+        try:
+            currentPendingForm = FormHistory.select().where(
+                (FormHistory.formID == statusForm) & 
+                ((FormHistory.status == "Pending") | (FormHistory.status == "Pre-Student Approval"))
+                ).get()
 
-            # Pending release or adjustment forms need the historyType known
-            if (form.releaseForm != None or form.adjustedForm != None) and form.status.statusName == "Pending":
-                pendingformType = form.historyType.historyTypeName
-
+            status = currentPendingForm.status.statusName
+        except Exception:
+            status = None
+ 
+       
         resp = make_response(render_template('snips/studentHistoryModal.html',
                                             forms = forms,
                                             currentUser = currentUser,
                                             statusForm = statusForm,
-                                            currentDate = currentDate,
-                                            pendingformType = pendingformType,
-                                            buttonState = buttonState
+                                            buttonState = buttonState,
+                                            approveLink = approveLink,
+                                            status = status,
+                                            overload_history = overload_history,
                                             ))
         return (resp)
     except Exception as e:
@@ -187,8 +241,10 @@ def withdraw_form():
             if form.historyType.historyTypeName == "Labor Status Form":
                 historyFormToDelete = FormHistory.get(FormHistory.formHistoryID == form.formHistoryID)
                 laborStatusFormToDelete = LaborStatusForm.get(LaborStatusForm.laborStatusFormID == form.formID.laborStatusFormID)
+                emailTrackersToDelete = EmailTracker.delete().where(EmailTracker.formID == form.formID.laborStatusFormID)
                 historyFormToDelete.delete_instance()
                 laborStatusFormToDelete.delete_instance()
+                emailTrackersToDelete.execute()
             elif form.historyType.historyTypeName == "Labor Overload Form":
                 historyFormToDelete = FormHistory.get(FormHistory.formHistoryID == form.formHistoryID)
                 overloadFormToDelete = OverloadForm.get(OverloadForm.overloadFormID == form.overloadForm.overloadFormID)

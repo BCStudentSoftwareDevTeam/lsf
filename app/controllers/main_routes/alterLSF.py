@@ -1,24 +1,20 @@
+from datetime import date, datetime
+from flask import json, jsonify, request, flash
 from app.controllers.main_routes import *
 from app.controllers.main_routes.main_routes import *
 from app.controllers.main_routes.laborHistory import *
 from app.models.formHistory import FormHistory
 from app.models.user import User
 from app.models.supervisor import Supervisor
-from app.models.department import Department
-from app.models.adjustedForm import AdjustedForm
 from app.logic.userInsertFunctions import createSupervisorFromTracy
-from app import cfg
 from app.logic.emailHandler import *
 from app.login_manager import require_login
-from app.logic.tracy import Tracy
-from app.logic.utils import makeThirdPartyLink
+from app.logic.tracy import Tracy, InvalidQueryException
 from app.models.notes import Notes
 from app.models.supervisor import Supervisor
 from app.login_manager import require_login
-from datetime import date, datetime
-from flask import json, jsonify, request, flash
-import base64
-
+from app.logic.alterLSF import modifyLSF, adjustLSF
+from app.logic.utils import makeThirdPartyLink
 
 @main_bp.route("/alterLSF/<laborStatusKey>", methods=["GET"])
 def alterLSF(laborStatusKey):
@@ -50,6 +46,7 @@ def alterLSF(laborStatusKey):
     prefillsupervisorPIDM = form.supervisor.PIDM
     superviser_id = form.supervisor.ID
     prefilldepartment = form.department.ORG
+    prefilldepartmentaccount = form.department.ACCOUNT
     prefillposition = form
     prefilljobtype = form.jobType
     prefillterm = form.termCode
@@ -82,13 +79,14 @@ def alterLSF(laborStatusKey):
     notes = Notes.select().where(Notes.formID == laborStatusKey, Notes.noteType == "Supervisor Note") # Gets labor department notes from the laborofficenotes table
 
     return render_template( "main/alterLSF.html",
-				            title=("Adjust Labor Status Form" if formStatus == "Approved" else "Labor Status Correction Form"),
+				            title=("Adjust Status Form" if formStatus == "Approved" else "Status Correction Form"),
                             username = currentUser,
                             superviser_id = superviser_id,
                             prefillstudent = prefillstudent,
                             prefillsupervisor = prefillsupervisor,
                             prefillsupervisorPIDM = prefillsupervisorPIDM,
                             prefilldepartment = prefilldepartment,
+                            prefilldepartmentaccount = prefilldepartmentaccount,
                             prefillposition = prefillposition,
                             prefilljobtype = prefilljobtype,
                             prefillterm = prefillterm,
@@ -139,31 +137,33 @@ def submitAlteredLSF(laborStatusKey):
         currentUser = require_login()
         if not currentUser:        # Not logged in
             return render_template("errors/403.html")
-        currentDate = datetime.now().strftime("%Y-%m-%d")
         fieldsChanged = eval(request.data.decode("utf-8")) # This fixes byte indices must be intergers or slices error
         fieldsChanged = dict(fieldsChanged)
         student = LaborStatusForm.get(LaborStatusForm.laborStatusFormID == laborStatusKey)
         formStatus = (FormHistory.get(FormHistory.formID == laborStatusKey).status_id)
         formHistoryIDs = []
+        lsf = LaborStatusForm.get(LaborStatusForm.laborStatusFormID == laborStatusKey)
         for fieldName in fieldsChanged:
-            lsf = LaborStatusForm.get(LaborStatusForm.laborStatusFormID == laborStatusKey)
-            if formStatus =="Pending":
+            if formStatus =="Pending" or formStatus == "Pre-Student Approval":
                 modifyLSF(fieldsChanged, fieldName, lsf, currentUser, host=request.host)
             elif formStatus =="Approved":
                 changedForm = adjustLSF(fieldsChanged, fieldName, lsf, currentUser, host=request.host)
                 if changedForm:
                     formHistoryIDs.append(changedForm)
         if formStatus == "Approved":
-            for formHistory in formHistoryIDs:
+            if "supervisorNotes" in fieldsChanged:
+                message = "Supervisor note for {0} {1} has been recorded.".format(student.studentSupervisee.FIRST_NAME, student.studentSupervisee.LAST_NAME)
+            elif formHistoryIDs:
+                message = "Your labor adjustment form(s) for {0} {1} have been submitted.".format(student.studentSupervisee.FIRST_NAME, student.studentSupervisee.LAST_NAME)
+            if formHistoryIDs:
                 try:
-                    email = emailHandler(formHistory)
+                    email = emailHandler(formHistoryIDs[0], formHistoryIDs)
                     if "supervisor" in fieldsChanged:
                         email.laborStatusFormAdjusted(fieldsChanged["supervisor"]["newValue"])
                     else:
                         email.laborStatusFormAdjusted()
                 except Exception as e:
                     print("An error occured while attempting to send adjustment form emails: ", e)
-                message = "Your labor adjustment form(s) for {0} {1} have been submitted.".format(student.studentSupervisee.FIRST_NAME, student.studentSupervisee.LAST_NAME)
         else:
             message = "Your labor status form for {0} {1} has been modified.".format(student.studentSupervisee.FIRST_NAME, student.studentSupervisee.LAST_NAME)
         flash(message, "success")
@@ -177,131 +177,3 @@ def submitAlteredLSF(laborStatusKey):
         print("An error occured during form submission:", e)
         return jsonify({"Success": False}), 500
 
-
-def modifyLSF(fieldsChanged, fieldName, lsf, currentUser, host=None):
-    if fieldName == "supervisorNotes":
-        noteEntry = Notes.create(formID           = lsf.laborStatusFormID,
-                                         createdBy     = currentUser,
-                                         date          = datetime.now().strftime("%Y-%m-%d"),
-                                         notesContents = fieldsChanged[fieldName]["newValue"],
-                                         noteType      = "Supervisor Note")
-        noteEntry.save()
-        lsf.supervisorNotes = noteEntry.notesContents
-        lsf.save()
-    if fieldName == "supervisor":
-        supervisor = createSupervisorFromTracy(bnumber=fieldsChanged[fieldName]["newValue"])
-        lsf.supervisor = supervisor.ID
-        lsf.save()
-
-    if fieldName == "department":
-        department = Department.get(Department.ORG==fieldsChanged[fieldName]['newValue'])
-        lsf.department = department.departmentID
-        lsf.save()
-
-    if fieldName == "position":
-        position = Tracy().getPositionFromCode(fieldsChanged[fieldName]["newValue"])
-        lsf.POSN_CODE = position.POSN_CODE
-        lsf.POSN_TITLE = position.POSN_TITLE
-        lsf.WLS = position.WLS
-        lsf.save()
-
-    if fieldName == "weeklyHours":
-        newWeeklyHours = fieldsChanged[fieldName]['newValue']
-        createOverloadForm(newWeeklyHours, lsf, currentUser, host=host)
-        lsf.weeklyHours = int(fieldsChanged[fieldName]["newValue"])
-        lsf.save()
-
-    if fieldName == "contractHours":
-        lsf.contractHours = int(fieldsChanged[fieldName]["newValue"])
-        lsf.save()
-
-    if fieldName == "startDate":
-        lsf.startDate = datetime.strptime(fieldsChanged[fieldName]["newValue"], "%m/%d/%Y").strftime('%Y-%m-%d')
-        lsf.save()
-
-    if fieldName == "endDate":
-        lsf.endDate = datetime.strptime(fieldsChanged[fieldName]["newValue"], "%m/%d/%Y").strftime('%Y-%m-%d')
-        lsf.save()
-
-
-def adjustLSF(fieldsChanged, fieldName, lsf, currentUser, host=None):
-    if fieldName == "supervisorNotes":
-        newNoteEntry = Notes.create(formID        = lsf.laborStatusFormID,
-                                         createdBy     = currentUser,
-                                         date          = datetime.now().strftime("%Y-%m-%d"),
-                                         notesContents = fieldsChanged[fieldName]["newValue"],
-                                         noteType      = "Supervisor Note")
-        newNoteEntry.save()
-        return None
-    else:
-        adjustedforms = AdjustedForm.create(fieldAdjusted = fieldName,
-                                            oldValue      = fieldsChanged[fieldName]["oldValue"],
-                                            newValue      = fieldsChanged[fieldName]["newValue"],
-                                            effectiveDate = datetime.strptime(fieldsChanged[fieldName]["date"], "%m/%d/%Y").strftime("%Y-%m-%d"))
-        historyType = HistoryType.get(HistoryType.historyTypeName == "Labor Adjustment Form")
-        status = Status.get(Status.statusName == "Pending")
-        adjustedFormHistory = FormHistory.create(formID       = lsf.laborStatusFormID,
-                                           historyType  = historyType.historyTypeName,
-                                           adjustedForm = adjustedforms.adjustedFormID,
-                                           createdBy    = currentUser,
-                                           createdDate  = date.today(),
-                                           status       = status.statusName)
-        if fieldName == "weeklyHours":
-            newWeeklyHours = fieldsChanged[fieldName]['newValue']
-            createOverloadForm(newWeeklyHours, lsf, currentUser, adjustedforms.adjustedFormID, adjustedFormHistory,host=host)
-        return adjustedFormHistory.formHistoryID
-
-def createOverloadForm(newWeeklyHours, lsf, currentUser, adjustedForm=None,  formHistories=None, host=None):
-    allTermForms = LaborStatusForm.select() \
-                   .join_from(LaborStatusForm, Student) \
-                   .join_from(LaborStatusForm, FormHistory) \
-                   .where((LaborStatusForm.termCode == lsf.termCode) &
-                         (LaborStatusForm.studentSupervisee.ID == lsf.studentSupervisee.ID) &
-                         (FormHistory.status != "Denied") &
-                         (FormHistory.historyType == "Labor Status Form"))
-
-
-    previousTotalHours = 0
-    if allTermForms:
-        for statusForm in allTermForms:
-            previousTotalHours += statusForm.weeklyHours
-
-    if len(list(allTermForms)) == 1:
-        newTotalHours = int(newWeeklyHours)
-    else:
-        newTotalHours = previousTotalHours + int(newWeeklyHours)
-
-    if previousTotalHours <= 15 and newTotalHours > 15:
-        newLaborOverloadForm = OverloadForm.create(studentOverloadReason = "None")
-        newFormHistory = FormHistory.create(formID       = lsf.laborStatusFormID,
-                                            historyType  = "Labor Overload Form",
-                                            createdBy    = currentUser,
-                                            adjustedForm = adjustedForm,
-                                            overloadForm = newLaborOverloadForm.overloadFormID,
-                                            createdDate  = date.today(),
-                                            status       = "Pre-Student Approval")
-        try:
-            if formHistories:
-                formHistories.status = "Pre-Student Approval"
-                formHistories.save()
-
-            else:
-                modifiedFormHistory = FormHistory.select() \
-                                    .join_from(FormHistory, HistoryType) \
-                                    .where(FormHistory.formID == lsf.laborStatusFormID, FormHistory.historyType.historyTypeName == "Labor Status Form") \
-                                    .get()
-                modifiedFormHistory.status = "Pre-Student Approval"
-                modifiedFormHistory.save()
-
-            link = makeThirdPartyLink("student", host, newFormHistory.formHistoryID)
-            overloadEmail = emailHandler(newFormHistory.formHistoryID)
-            overloadEmail.LaborOverLoadFormSubmitted(link)
-
-        except Exception as e:
-            print("An error occured while attempting to send overload form emails: ", e)
-
-    # This will delete an overload form after the hours are changed
-    elif previousTotalHours > 15 and int(newWeeklyHours) <= 15:
-            deleteOverloadForm = FormHistory.get((FormHistory.formID == lsf.laborStatusFormID) & (FormHistory.historyType == "Labor Overload Form"))
-            deleteOverloadForm = OverloadForm.get(OverloadForm.overloadFormID == deleteOverloadForm.overloadForm.overloadFormID)
-            deleteOverloadForm.delete_instance()

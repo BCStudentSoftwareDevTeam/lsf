@@ -1,8 +1,10 @@
 from flask import request, session
-from app import cfg, app
+from app import app
 from app.controllers.errors_routes.handlers import *
 from app.models.user import User, DoesNotExist
-from app.logic.userInsertFunctions import createUser, createSupervisorFromTracy, createStudentFromTracy, InvalidUserException, updateUserFromTracy
+from app.models.term import Term
+from app.logic.userInsertFunctions import  createSupervisorFromTracy, createStudentFromTracy, updateUserFromTracy, createUser
+from app.logic.tracy import InvalidUserException
 
 def getUsernameFromEnv(env):
     envK = "eppn"
@@ -11,7 +13,7 @@ def getUsernameFromEnv(env):
         username = env[envK].split("@")[0].split('/')[-1].lower()
         return username
     else:
-        return cfg['user']['debug']
+        return app.config['user']['debug']
 
 def logout():
     """
@@ -23,7 +25,7 @@ def logout():
 
     url ="/"
     if app.config['use_shibboleth']:
-        url = "/Shibboleth.sso/Logout"
+        url = "/Shibboleth.sso/Logout?return=https://login.berea.edu/idp/profile/Logout"
     return url
 
 def require_login():
@@ -69,3 +71,6 @@ def auth_user(env, username):
 
         print("Creating record for {} in user table".format(username))
         return createUser(username, student=student, supervisor=supervisor)
+
+def getOpenTerm():
+    return Term.get_or_none(termState = True)

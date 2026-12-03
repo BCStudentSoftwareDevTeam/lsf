@@ -3,6 +3,8 @@ Chech phpmyadmin to see if your changes are reflected
 This file will need to be changed if the format of models changes (new fields, dropping fields, renaming...)'''
 
 from datetime import *
+from app import app
+
 from app.models.Tracy import db
 from app.models.Tracy.studata import STUDATA
 from app.models.Tracy.stuposn import STUPOSN
@@ -15,6 +17,7 @@ from app.models.term import Term
 from app.models.laborStatusForm import LaborStatusForm
 from app.models.formHistory import FormHistory
 from app.models.notes import Notes
+from app.models.emailTracker import EmailTracker
 
 print("Inserting data for demo and testing purposes")
 
@@ -22,6 +25,22 @@ print("Inserting data for demo and testing purposes")
 # Students (TRACY)
 #############################
 bothStudents = [
+     {
+                "ID":"B12345773",
+                "PIDM":"57",
+                "FIRST_NAME":"Test",
+                "LAST_NAME":"Taker",
+                "CLASS_LEVEL":"Sophmore",
+                "ACADEMIC_FOCUS":"Computer Science",
+                "MAJOR":"Computer Science",
+                "PROBATION":"0",
+                "ADVISOR":"Jan Pearce",
+                "STU_EMAIL":"student@berea.edu",
+                "STU_CPO":"700",
+                "LAST_POSN":"Media Technician",
+                "LAST_SUP_PIDM":"7"
+                },
+
                 {
                 "ID":"B00730361",
                 "PIDM":"1",
@@ -49,6 +68,36 @@ bothStudents = [
                 "ADVISOR":"Jan Pearce",
                 "STU_EMAIL":"cruzg@berea.edu",
                 "STU_CPO":"300",
+                "LAST_POSN":"TA",
+                "LAST_SUP_PIDM":"7"
+                },
+                {
+                "ID":"B00791326",
+                "PIDM":"9",
+                "FIRST_NAME":"Oluwagbayi",
+                "LAST_NAME":"Makinde",
+                "CLASS_LEVEL":"Junior",
+                "ACADEMIC_FOCUS":"Computer Science",
+                "MAJOR":"Computer Science",
+                "PROBATION":"0",
+                "ADVISOR":"Jan Pearce",
+                "STU_EMAIL":"makindeo@berea.edu",
+                "STU_CPO":"883",
+                "LAST_POSN":"TA",
+                "LAST_SUP_PIDM":"7"
+                },
+                {
+                "ID":"B00791326",
+                "PIDM":"10",
+                "FIRST_NAME":"Kafui",
+                "LAST_NAME":"Gle",
+                "CLASS_LEVEL":"Junior",
+                "ACADEMIC_FOCUS":"Computer Science",
+                "MAJOR":"Computer Science",
+                "PROBATION":"0",
+                "ADVISOR":"Jan Pearce",
+                "STU_EMAIL":"glek@berea.edu",
+                "STU_CPO":"200",
                 "LAST_POSN":"TA",
                 "LAST_SUP_PIDM":"7"
                 },
@@ -87,7 +136,7 @@ tracyStudents = [
                 "LAST_SUP_PIDM":"7"
                 },
                 {
-                "ID":"            B00888329",
+                "ID":"B00888329",
                 "PIDM":"7",
                 "FIRST_NAME":"Jeremiah",
                 "LAST_NAME":"Bullfrog",
@@ -119,9 +168,10 @@ tracyStudents = [
 ]
 
 # Add students to Tracy db
-for student in (tracyStudents + bothStudents):
-    db.session.add(STUDATA(**student))
-    db.session.commit()
+with app.app_context():
+    for student in (tracyStudents + bothStudents):
+        db.session.add(STUDATA(**student))
+        db.session.commit()
 
 # Add the Student records
 students = []
@@ -211,12 +261,22 @@ positions = [
             "ORG" : "2114",
             "ACCOUNT":"6740",
             "DEPT_NAME":"Computer Science"
+            },
+            {
+            "POSN_CODE": "S61409",
+            "POSN_TITLE": "Labor Workers",
+            "WLS": "1",
+            "ORG" : "4022",
+            "ACCOUNT":"6740",
+            "DEPT_NAME":"Labor Department"
             }
+
 ]
 # Add to Tracy db
-for position in positions:
-    db.session.add(STUPOSN(**position))
-    db.session.commit()
+with app.app_context():
+    for position in positions:
+        db.session.add(STUPOSN(**position))
+        db.session.commit()
 
 print(" * positions (TRACY) added")
 
@@ -311,18 +371,19 @@ non_supervisor_staffs = [
                         ]
 
 # Add to Tracy db
-for staff in staffs:
-    db.session.add(STUSTAFF(**staff))
-    db.session.commit()
+with app.app_context():
+    for staff in staffs:
+        db.session.add(STUSTAFF(**staff))
+        db.session.commit()
 
-    staff['legal_name'] = staff['FIRST_NAME'].strip()
-    del staff['FIRST_NAME']
-    Supervisor.get_or_create(**staff)
+        staff['legal_name'] = staff['FIRST_NAME'].strip()
+        del staff['FIRST_NAME']
+        Supervisor.get_or_create(**staff)
 
-# Add non Supervisor staffs to Tracy db
-for staff in non_supervisor_staffs:
-    db.session.add(STUSTAFF(**staff))
-    db.session.commit()
+    # Add non Supervisor staffs to Tracy db
+    for staff in non_supervisor_staffs:
+        db.session.add(STUSTAFF(**staff))
+        db.session.commit()
 
 print(" * staff added")
 
@@ -380,9 +441,25 @@ users = [
         "isSaasAdmin": None
         },
         {
+        "student": "B00791326",
+        "supervisor": None,
+        "username": "makindeo",
+        "isLaborAdmin": None,
+        "isFinancialAidAdmin": None,
+        "isSaasAdmin": None
+        },
+        {
         "student": "B00841417",
         "supervisor": "B00841417",
         "username": "bryantal",
+        "isLaborAdmin": None,
+        "isFinancialAidAdmin": None,
+        "isSaasAdmin": None
+        },
+        {
+        "student": "B12345773",
+        "supervisor": None,
+        "username": "test1",
         "isLaborAdmin": None,
         "isFinancialAidAdmin": None,
         "isSaasAdmin": None
@@ -424,7 +501,16 @@ departments = [
               "ACCOUNT": "6740",
               "ORG": "2107",
               "departmentCompliance": 1
-            },
+            }, 
+            {
+              "departmentID":5,
+              "DEPT_NAME": "Labor Department",
+              "ACCOUNT": "6740",
+              "ORG": "4022",
+              "departmentCompliance": 1,
+              "isActive": 1
+            }
+
         ]
 Department.insert_many(departments).on_conflict_replace().execute()
 print(" * departments added")
@@ -432,36 +518,42 @@ print(" * departments added")
 #############################
 # Term
 #############################
+today = datetime.now()
+current_year = today.year - (today.month < 8)
+
 terms = [
-            {
-            "termCode":"202000",
-            "termName": "AY 2020-2021",
-            "termStart":"2020-08-01",
-            "termEnd" : "2021-05-01",
-            "termState": 1,
-            "primaryCutOff": "2020-09-01",
-            "adjustmentCutOff": "2020-09-01"
-            },
-            {
-            "termCode":"202001",
-            "termName": "Thanksgiving Break 2020",
-            "termStart":"2020-08-01",
-            "termEnd" : "2021-05-01",
-            "termState": 0,
-            "primaryCutOff": "2020-09-01",
-            "adjustmentCutOff": "2020-09-01",
-            "isBreak": 1
-            }
-       ]
+    {
+        "termCode": f"{current_year}00",
+        "termName": f"AY {current_year}-{current_year+1}",
+        "termStart": f"{current_year}-08-01",
+        "termEnd": f"{current_year+1}-05-01",
+        "termState": 1,
+        "primaryCutOff": f"{current_year}-09-01",
+        "adjustmentCutOff": f"{current_year}-09-01",
+    },
+    {
+        "termCode": f"{current_year}01",
+        "termName": f"Thanksgiving Break {current_year}",
+        "termStart": f"{current_year}-08-01",
+        "termEnd": f"{current_year+1}-05-01",
+        "termState": 0,
+        "primaryCutOff": f"{current_year}-09-01",
+        "adjustmentCutOff": f"{current_year}-09-01",
+        "isBreak": 1,
+    },
+]
+
 Term.insert_many(terms).on_conflict_replace().execute()
-print(" * terms added")
+print(f" * terms for {current_year}-{current_year+1} added")
 
 #############################
 # Create a Pending Labor Status Form
 #############################
+today = datetime.now()
+current_year = today.year - (today.month < 8)
 LaborStatusForm.insert([{
             "laborStatusFormID": 2,
-            "termCode_id": "202000",
+            "termCode_id": f"{current_year}00",
             "studentName": "Alex Bryant",
             "studentSupervisee_id": "B00841417",
             "supervisor_id": "B12361006",
@@ -471,17 +563,43 @@ LaborStatusForm.insert([{
             "POSN_TITLE": "Student Programmer",
             "POSN_CODE": "S61407",
             "weeklyHours": 10,
-            "startDate": "2020-04-01",
-            "endDate": "2020-09-01"
+            "startDate": f"{current_year}-04-01",
+            "endDate": f"{current_year}-09-01"
         }]).on_conflict_replace().execute()
 FormHistory.insert([{
             "formHistoryID": 2,
             "formID_id": "2",
             "historyType_id": "Labor Status Form",
             "createdBy_id": 1,
-            "createdDate": "2020-04-14",
+            "createdDate": f"{current_year}-04-14",
             "status_id": "Pending"
         }]).on_conflict_replace().execute()
+
+LaborStatusForm.insert([{
+            "laborStatusFormID": 3,
+            "termCode_id": f"{current_year}00",
+            "studentName": "Test Taker",
+            "studentSupervisee_id": "B12345773",
+            "supervisor_id": "B12361006",
+            "department_id": 5,
+            "jobType": "Primary",
+            "WLS": 1,
+            "POSN_TITLE": "Labor Workers",
+            "POSN_CODE": "S61409",
+            "weeklyHours": 10,
+            "startDate": f"{current_year}-04-01",
+            "endDate": "2025-09-01"
+        }]).on_conflict_replace().execute()  
+
+FormHistory.insert([{
+            "formHistoryID": 3,
+            "formID_id": "3",
+            "historyType_id": "Labor Status Form",
+            "createdBy_id": 1,
+            "createdDate": f"{current_year}-04-14",
+            "status_id": "Approved"
+        }]).on_conflict_replace().execute()    
+
 
 
 #############################
@@ -507,3 +625,18 @@ notes = [
        ]
 Notes.insert_many(notes).on_conflict_replace().execute()
 print(" * laborOfficeNotes added")
+
+
+#############################
+# Creates an emailTracker
+#############################
+EmailTracker.insert([{
+            "emailTrackerID": 1000000,
+            "formID": 2,
+            "date": "2026-06-18",
+            "recipient": "Julius Fritz",
+            "subject": "Labor Status Form Approved",
+            "template": 4,
+            "recipientEmails": "fritzj2@berea.edu",
+            "body": "super secret text that you cant read"
+        }]).on_conflict_replace().execute()

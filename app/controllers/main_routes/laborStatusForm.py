@@ -1,7 +1,9 @@
 from flask_login import login_required
+from flask_mail import Mail, Message
 from app.controllers.main_routes import *
 from app.login_manager import require_login
 from app.models.user import *
+from app.models import mainDB
 from app.models.status import *
 from app.models.laborStatusForm import *
 from app.models.overloadForm import *
@@ -14,19 +16,21 @@ from flask import json, jsonify
 from flask import request
 from datetime import datetime, date, timedelta
 from flask import Flask, redirect, url_for, flash
-from app import cfg
 from app.logic.emailHandler import*
 from app.logic.userInsertFunctions import*
 from app.models.supervisor import Supervisor
 from app.logic.tracy import Tracy
 from app.controllers.main_routes.laborReleaseForm import createLaborReleaseForm
-from app.controllers.admin_routes.allPendingForms import saveStatus
+from app.logic.allPendingForms import saveStatus
+from app.logic.statusFormFunctions import *
+
 
 @main_bp.route('/laborstatusform', methods=['GET', 'POST'])
 @main_bp.route('/laborstatusform/<laborStatusKey>', methods=['GET'])
 def laborStatusForm(laborStatusKey = None):
     """ Render labor Status Form, and pre-populate LaborStatusForm page with the correct information when redirected from Labor History."""
     currentUser = require_login()
+    
     if not currentUser:        # Not logged in
         return render_template('errors/403.html'), 403
     if not currentUser.isLaborAdmin:
@@ -74,7 +78,6 @@ def userInsert():
     rspFunctional = json.loads(rsp)
     all_forms = []
     for i in range(len(rspFunctional)):
-
         # Get a student record for the given bnumber
         try:
             student = getOrCreateStudentRecord(bnumber=rspFunctional[i]['stuBNumber'])
@@ -82,23 +85,27 @@ def userInsert():
         except InvalidUserException as e:
             print(e)
             return "", 500
-
         department, created = Department.get_or_create(DEPT_NAME = rspFunctional[i]['stuDepartment'])
         term, created = Term.get_or_create(termCode = rspFunctional[i]['stuTermCode'])
+        errorMessage = None
         try:
-            lsf = createLaborStatusForm(student, supervisor.ID, department.departmentID, term, rspFunctional[i])
-            createOverloadFormAndFormHistory(rspFunctional[i], lsf, currentUser, host=request.host) 
-            try:
-                emailDuringBreak(checkForSecondLSFBreak(term.termCode, student.ID), term)
-            except Exception as e:
-                print("Error when sending emails during break: " + str(e))
-
+            with mainDB.atomic():
+                lsf = createLaborStatusForm(student, supervisor.ID, department.departmentID, term, rspFunctional[i])
+                createOverloadFormAndFormHistory(rspFunctional[i], lsf, currentUser, host=request.host)
+                try: 
+                    emailDuringBreak(checkForSecondLSFBreak(term.termCode, student.ID), term)
+                except Exception as e:
+                    errorMessage = "Email(s) delivery failed! Contact support for assistance."
+                    print("ERROR in sending email: " + str(e))
+                    raise
             all_forms.append(True)
         except Exception as e:
             all_forms.append(False)
-            print("ERROR on creating Labor Status Form/Overload Form" + str(e))
-
-    flash("Form(s) submitted successfully! They will be eligible for approval in one business day.", "success")
+            flash(errorMessage, "danger") if errorMessage else None
+            flash("Form(s) submission failed! Contact support for assistance.", "danger")
+            print("ERROR on creating Labor Status Form/Overload Form " + str(e)) 
+        if all(all_forms):
+            flash("Form(s) submitted successfully! They will be eligible for approval in one business day.", "success")
     return jsonify(all_forms)
 
 @main_bp.route("/laborstatusform/getDate/<termcode>", methods=['GET'])
@@ -139,7 +146,7 @@ def checkForPrimaryOrSecondLSFBreak(termCode, student, isOneLSF=None):
 @main_bp.route("/laborstatusform/getcompliance/<department>", methods=["GET"])
 def checkCompliance(department):
     """ Gets the compliance status of a department. """
-    depts = Department.select().where(Department.ORG == department)
+    depts = Department.select().where(Department.ORG == department, Department.isActive == True)
     deptDict = {}
     for dept in depts:
         deptDict['Department'] = {'Department Compliance': dept.departmentCompliance}
@@ -156,7 +163,7 @@ def checkTotalHours(termCode, student, hours):
                            .where(((FormHistory.formID.termCode == termCode) | (FormHistory.formID.termCode == ayTermCode)),
                                   FormHistory.formID.studentSupervisee == student,
                                   FormHistory.historyType == "Labor Status Form",
-                                  ((FormHistory.status == "Approved") | (FormHistory.status == "Approved Reluctantly") | (FormHistory.status == "Pending"))
+                                  ((FormHistory.status == "Approved") | (FormHistory.status == "Pending"))
                                   )
     term = Term.get(Term.termCode == termCode)
     totalHours = 0
@@ -187,7 +194,7 @@ def releaseAndRehire():
         tomorrowDate = datetime.now()+timedelta(1)
         createLaborReleaseForm(currentUser, previousPrimaryPosition.formID, tomorrowDate, "Satisfactory", "Released by labor admin.", "Approved", todayDate, currentUser)
 
-        # Create new labor status form
+        # Create new status form
         student = getOrCreateStudentRecord(bnumber=studentDict['stuBNumber'])
         supervisor = createSupervisorFromTracy(bnumber=studentDict['stuSupervisorID'])
         department, created = Department.get_or_create(DEPT_NAME = studentDict['stuDepartment'])
@@ -196,7 +203,7 @@ def releaseAndRehire():
         newLaborStatusForm = createLaborStatusForm(student, supervisor.ID, department.departmentID, term, studentDict)
         formHistory = createOverloadFormAndFormHistory(studentDict, newLaborStatusForm, currentUser, host=request.host)
 
-        # Mark the newly created labor status form as approved in both our system and Banner
+        # Mark the newly created status form as approved in both our system and Banner
         saveStatus("Approved", [str(formHistory.formHistoryID)], currentUser)
 
         flash("Form has been successfully released and submitted.", "success")

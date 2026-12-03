@@ -2,18 +2,19 @@
 
 {% block styles %}
 {{super()}}
-  <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/v/bs/dt-1.10.21/b-1.6.2/datatables.min.css"/>
+  <link href="https://cdn.datatables.net/v/dt/dt-2.1.6/datatables.min.css" rel="stylesheet">
   <link rel="stylesheet" type="text/css" href="{{url_for('static', filename ='css/allPendingForms.css')}}?u={{lastStaticUpdate}}">
   <link rel="stylesheet" type="text/css" href="{{url_for('static', filename ='css/pendingNotesModal.css')}}?u={{lastStaticUpdate}}">
 {% endblock %}
 
 {% block scripts %}
 {{super()}}
-  <script type="text/javascript" src="https://cdn.datatables.net/v/bs/dt-1.10.21/b-1.6.2/datatables.min.js"></script>
+  <script src="https://cdn.datatables.net/v/dt/dt-2.1.6/datatables.min.js"></script>
   <script type="text/javascript" src="{{url_for('static', filename='js/allPendingForms.js') }}?u={{lastStaticUpdate}}"></script>
 {% endblock %}
 
 {% block app_content %}
+<input type="hidden" id="formType" value="{{formType}}" />
 <div align="center">
   <a class="skipContent" href="#pendingLabor" tabindex="1">Click to Skip</a>
   <h1>{{title}}</h1>
@@ -21,15 +22,15 @@
 <div class="container" id="wrapper">
   <div id="pendingTabs" class="container" style='display: inline-block;'>
     <ul class="nav nav-tabs" style='text-align: center;'>
-      {% if currentUser.isLaborAdmin %}
+      {% if currentUser.isLaborAdmin or currentUser.isLaborDepartmentStudent%}
         <li id='laborTab' {% if formType == "pendingLabor" %} class="active" {% endif %}>
-          <a id="pendingLabor" href="{{url_for('admin.allPendingForms', formType = 'pendingLabor')}}"> Pending Labor Status Forms <strong>({{ laborStatusFormCounter }})</strong></a>
+          <a id="pendingLabor" href="{{url_for('admin.allPendingForms', formType = 'pendingLabor')}}"> Pending Status Forms <strong>({{ laborStatusFormCounter }})</strong></a>
         </li>
         <li id='adjustedTab' {% if formType == "pendingAdjustment" %} class="active" {% endif %}>
           <a href="{{url_for('admin.allPendingForms', formType = 'pendingAdjustment')}}">Pending Adjustment Forms <strong>({{ adjustedFormCounter }})</strong></a>
         </li>
         {% endif %}
-        {% if currentUser.isFinancialAidAdmin or currentUser.isLaborAdmin  or currentUser.isSaasAdmin %}
+        {% if currentUser.isFinancialAidAdmin or currentUser.isLaborAdmin  or currentUser.isSaasAdmin or currentUser.isLaborDepartmentStudent%}
         <li id='overloadTab' {% if formType == "pendingOverload" %} class="active" {% endif %}>
           <a href="{{url_for('admin.allPendingForms', formType = 'pendingOverload')}}">Pending Overload Forms <strong>({{ overloadFormCounter }})</strong></a>
         </li>
@@ -39,15 +40,35 @@
           <a href="{{url_for('admin.allPendingForms', formType = 'completedOverload')}}">Completed Overload Forms <strong>({{ completedOverloadFormCounter }})</strong></a>
         </li>
         {% endif %}
-        {% if currentUser.isLaborAdmin %}
+        {% if currentUser.isLaborAdmin or currentUser.isLaborDepartmentStudent %}
         <li id='releaseTab' {% if formType == "pendingRelease" %} class="active" {% endif %}>
           <a href="{{url_for('admin.allPendingForms', formType = 'pendingRelease')}}">Pending Release Forms <strong>({{ releaseFormCounter }})</strong></a>
         </li>
-
-      {% endif %}
+        {% endif %}
+        {% if currentUser.isLaborAdmin or currentUser.isLaborDepartmentStudent %}
+          <li id='preStudentApprovalTab' {% if formType == "preStudentApproval" %} class="active" {% endif %}>
+            <a href="{{url_for('admin.allPendingForms', formType='preStudentApproval')}}">
+                Pre-Student Approval <strong>({{ preStudentApprovalCounter }})</strong></a>
+          </li>
+        {% endif %}
         <li class="pull-right">
             <form method="POST" action="/admin/pendingForms/download">
-              <button class="btn btn-success" id="download">Download</button>
+              <input type="hidden" name="downloadId" value="{{ downloadId }}">
+              <button class="btn btn-success" id="download"
+              {% if formType == "pendingLabor" and laborStatusFormCounter == 0 %}
+                disabled
+              {% elif formType == "pendingAdjustment" and adjustedFormCounter == 0 %}
+                disabled
+              {% elif formType == "pendingOverload" and overloadFormCounter == 0 %}
+                disabled
+              {% elif formType == "completedOverload" and completedOverloadFormCounter == 0 %}
+                disabled
+              {% elif formType == "pendingRelease" and releaseFormCounter == 0 %}
+                disabled
+              {% elif formType == "preStudentApproval" and preStudentApprovalCounter == 0 %}
+                disabled
+              {% endif %}
+              >Download</button>
             </form>
         </li>
     </ul>
@@ -61,10 +82,10 @@
           <thead id="headTable" text-align="center">
             <tr id="tableHeaders" class="tableHeaders">
               {% if formType != "pendingOverload" and formType != "pendingRelease" and formType !="completedOverload" %}
-              <th> Approve <input type="checkbox" id="checkAll"/></th>
+                <th><input type="checkbox" id="checkAll"/></th>
               {% endif %}
-              {% if formType == "pendingOverload" %}
-              <th> Status </th>
+              {% if formType == "pendingOverload" or formType == "preStudentApproval" %}
+                <th>Status</th>
               {% endif %}
               <th>Term</th>
               <th>Department</th>
@@ -93,20 +114,21 @@
                     {% endwith %}
                     <a role="menuitem" href="#"
                       <span id="{{pendingOverloadFormPairs[allForms.formHistoryID]}}"
-                        onclick="loadOverloadModal({{pendingOverloadFormPairs[allForms.formHistoryID]}}, {{allForms.formID.laborStatusFormID}});"
+                        onclick="loadOverloadModal({{pendingOverloadFormPairs[allForms.formHistoryID]}});"
                        aria-label="Pending Overload Form" title="Manage Overload Form" class="glyphicon glyphicon-exclamation-sign fa-lg"
                        style="color:red; top: 10px"></span></a>
                   </td>
                 {% else %}
                   <td> {# APPROVE #}
-                    <input class="approveCheckbox" type='checkbox' id='chk_{{allForms.formHistoryID}}' value="{{allForms.formHistoryID}}" name="check[]" autocomplete="off" />
+                    {% if allForms.formID.studentSupervisee.isActive and allForms.formID.supervisor.isActive %}<input class="approveCheckbox" type='checkbox' id='chk_{{allForms.formHistoryID}}' value="{{allForms.formHistoryID}}" name="check[]" autocomplete="off" /> {%endif%}
                   </td>
                 {% endif %}
               {% endif %}
-              {% if formType == "pendingOverload" %}
-              <td> {# Status #}
-                {{allForms.status}}
-              </td>
+              {% if formType == "pendingOverload" or formType == "preStudentApproval" %}
+                <td> {# STATUS #}
+                    {{allForms.status}}
+                  {{allForms.formID.status}}
+                </td>
               {% endif %}
               <td> {# TERM #}
                 {{allForms.formID.termCode.termName}}
@@ -122,17 +144,40 @@
               </td>
               <td> {# SUPERVISOR #}
                 {% if allForms.adjustedForm.fieldAdjusted == "supervisor" %}
-                  <a aria-label="{{allForms.formID.supervisor.ID}}" class="hover_indicator"><s aria-hidden="true">{{allForms.formID.supervisor.FIRST_NAME}} {{allForms.formID.supervisor.LAST_NAME}}</s></a> <a href="mailto:{{allForms.formID.supervisor.EMAIL}}"><span class="glyphicon glyphicon-envelope mailtoIcon"></span></a>
-                  <br/>
-                  <a aria-label="{{allForms.adjustedForm.oldValue['ID']}}" class="hover_indicator">{{allForms.adjustedForm.newValue}} </a><a href="mailto:{{allForms.adjustedForm.oldValue['email']}}"><span class="glyphicon glyphicon-envelope mailtoIcon"></span></a>
+                  <a aria-label="{{allForms.formID.supervisor.ID}}" class="hover_indicator"></a>
+                  <a href="mailto:{{allForms.formID.supervisor.EMAIL}}"> 
+                    <span class="glyphicon glyphicon-envelope mailtoIcon"></span> 
+                  </a>
+                   {% if allForms.formID.supervisor.isActive %} <br> 
+                    <a aria-label="{{allForms.adjustedForm.oldValue['ID']}}" class="hover_indicator">{{allForms.adjustedForm.newValue}} </a>
+                    <a href="mailto:{{allForms.adjustedForm.oldValue['email']}}"><span class="glyphicon glyphicon-envelope mailtoIcon"></span></a>
+                  {% else %} 
+                    <span class=" inactive_badge" tabindex="0" > INACTIVE </span>
+                  {% endif %}
                 {% else %}
-                  <a aria-label="{{allForms.formID.supervisor.ID}}" class="hover_indicator">{{allForms.formID.supervisor.FIRST_NAME}} {{allForms.formID.supervisor.LAST_NAME}} </a><a href="mailto:{{allForms.formID.supervisor.EMAIL}}"><span class="glyphicon glyphicon-envelope mailtoIcon"></span></a>
+                    <a aria-label="{{allForms.formID.supervisor.ID}}" class="hover_indicator">
+                      <span >{{allForms.formID.supervisor.FIRST_NAME}} {{allForms.formID.supervisor.LAST_NAME}}</span>
+                    </a> 
+                    {% if allForms.formID.supervisor.isActive %}
+                      <a href="mailto:{{allForms.formID.supervisor.EMAIL}}">
+                        <span class="glyphicon glyphicon-envelope mailtoIcon"></span>
+                      </a>
+                    {% else %}<br>
+                      <span  class=" inactive_badge " tabindex="0" >INACTIVE</span>
+                    {% endif %}
                 {% endif %}
               </td>
               <td> {# STUDENT #}
-                <a aria-label="{{allForms.formID.studentSupervisee.ID}}" class="hover_indicator">{{allForms.formID.studentSupervisee.FIRST_NAME}}  {{allForms.formID.studentSupervisee.LAST_NAME}} </a><a href="mailto:{{allForms.formID.studentSupervisee.STU_EMAIL}}"><span class="glyphicon glyphicon-envelope mailtoIcon"></span></a>
+              <a aria-label="{{ allForms.formID.studentSupervisee.ID }}" class="hover_indicator">{{ allForms.formID.studentSupervisee.FIRST_NAME }} {{ allForms.formID.studentSupervisee.LAST_NAME }} </a>
+               {% if allForms.formID.studentSupervisee.isActive %} 
+                <a href="mailto:{{ allForms.formID.studentSupervisee.STU_EMAIL }}">
+                   <span class="glyphicon glyphicon-envelope mailtoIcon"></span> 
+                </a>
+               {% else %} <br> 
+                <span class="inactive_badge" tabindex="0" > INACTIVE </span>
+               {% endif %}
               </td>
-              <td data-order="{{allForms.formID.jobType}}"> {# POSITON AND WLS #}
+              <td data-order="{{allForms.formID.jobType}}"> {# POSITON AND WLS #} 
                 {% if allForms.adjustedForm.fieldAdjusted == "position"%}
                   <s aria-hidden="true"><a href="#" aria-label="{{allForms.formID.POSN_TITLE}}" class="hover_indicator">{{allForms.formID.POSN_CODE}} ({{allForms.formID.WLS}})</a></s><br/>
                   <a href="#" aria-label="{{allForms.adjustedForm.oldValue}}" class="hover_indicator"> {{allForms.adjustedForm.newValue}}</a><br>
@@ -182,9 +227,9 @@
                   {% include "snips/pendingNotesModal.html" %}
                   <button class="btn btn-primary dropdown-toggle" type="button" id="menu1" data-toggle="dropdown" onclick="notesCounter({{allForms.formID.laborStatusFormID}}, {{allForms.formHistoryID}})">Actions
                     <span class="caret"></span></button>
-                  <ul class="dropdown-menu" role="menu" aria-labelledby="menu1" style="min-width: 100%;">
+                  <ul class="dropdown-menu dropdown-menu-right" role="menu" aria-labelledby="menu1" style="min-width: 100%;">
                     {% if allForms.historyType.historyTypeName == 'Labor Overload Form' %}
-                        <li role="presentation">
+                        <li role="presentation" id ="{{allForms.formHistoryID}}" onclick="loadOverloadModal({{allForms.formHistoryID}});">
                         {% if currentUser.isFinancialAidAdmin or currentUser.isSaasAdmin %}
                             {% set formurl = "financialAidOverloadApproval" %}
                             {% if currentUser.isSaasAdmin %}
@@ -193,34 +238,54 @@
                             <a role="menuitem" href="/admin/{{formurl}}/{{allForms.formHistoryID}}">Manage</a>
                         {% else %}
                             <a role="menuitem" href="#" >
-                                <span id="{{allForms.formHistoryID}}" onclick="loadOverloadModal({{allForms.formHistoryID}}, {{allForms.formID.laborStatusFormID}});">Manage</span>
+                                <span id="{{allForms.formHistoryID}}" onclick="loadOverloadModal({{allForms.formHistoryID}});">Manage</span>
                             </a>
                         {% endif %}
                         </li>
                     {% elif allForms.historyType.historyTypeName == 'Labor Release Form' %}
-                        <li role="presentation"><a role="menuitem" href="#">
-                          <span id="{{allForms.formHistoryID}}"
-                                onclick="loadReleaseModal({{allForms.formHistoryID}}, {{allForms.formID.laborStatusFormID}});">Manage</span></a></li>
+                          <li role="presentation">
+                          <a id="{{allForms.formHistoryID}}" 
+                          role="menuitem"
+                          href="#"
+                          class="btn btn-secondary"
+                          onclick="event.preventDefault(); loadReleaseModal('{{allForms.formHistoryID}}');">
+                          Manage
+                          </a></li>
                     {% elif allForms.formHistoryID in pendingOverloadFormPairs %}
-                        <li role="presentation"><a role="menuitem" href="#">
-                          <span id="{{allForms.formHistoryID}}"
-                                onclick="loadOverloadModal({{pendingOverloadFormPairs[allForms.formHistoryID]}}, {{allForms.formID.laborStatusFormID}});">Manage</span></a></li>
+                          <li role="presentation">
+                          <a id="{{allForms.formHistoryID}}" 
+                          role="menuitem"
+                          href="#"
+                          class="btn btn-secondary"
+                          onclick="event.preventDefault(); loadOverloadModal('{{allForms.formHistoryID}}');">
+                          Manage
+                          </a></li>
                     {% else %}
-                        <li role="presentation"><a role="menuitem" href="#">
-                          <span id="reject_{{allForms.formHistoryID}}"
-                                onclick="insertDenial({{allForms.formHistoryID}})"
+                        <li role="presentation"><a role="menuitem" href="#" class="btn-secondary"
+                               onclick="insertDenial({{allForms.formHistoryID}})"
                                 data-toggle="modal"
-                                data-target="#denyModal">Deny</span></a></li>
+                                data-target="#denyModal">Deny</a></li>
                     {% endif %}
                     {% if allForms.historyType.historyTypeName == 'Labor Status Form' %}
                         <li role="presentation"><a role="menuitem" href="/alterLSF/{{allForms.formID.laborStatusFormID}}">
-                            <span id="edit_{{allForms.formID.laborStatusFormID}}">Modify</span></a></li>
+                            <span >Modify</span></a></li>
                     {% endif %}
+                    <li role="presentation">
+                    <a role="menuitem" href="#" class="btn btn-secondary"
+                      id="notes_{{allForms.formHistoryID}}"
+                      onclick="getNotes({{allForms.formID.laborStatusFormID}})"
+                      data-toggle="modal"
+                      data-target="#NotesModal">Notes</a>
+                    </li>
+                    {% if formType == 'preStudentApproval' %}
                         <li role="presentation"><a role="menuitem" href="#">
-                          <span id="notes_{{allForms.formHistoryID}}"
-                                onclick="getNotes({{allForms.formID.laborStatusFormID}})"
+                          <span onclick="skipApproval({{allForms.formID.laborStatusFormID}})"
                                 data-toggle="modal"
-                                data-target="#NotesModal">View Notes</span></a></li>
+                                data-target="#skipApprovalModal">Skip Student Approval</span></a></li>
+                        <li role="presentation"><a role="menuitem" href="#">
+                          <span onclick="resendApprovalLink({{allForms.formID.laborStatusFormID}})">
+                              Re-send Approval Email</span></a></li>
+                    {% endif %}
                   </ul>
                 </div>
               </td>
@@ -229,6 +294,7 @@
           </tbody>
         </table>
         {% if formType != 'pendingOverload' and formType != 'pendingRelease' and formType != 'completedOverload'%}
+            {% set buttonText = "Skip Student Approval for Selected" if formType == 'preStudentApproval' else "Approve Selected" %}
         <div style='float:left'>
           <button
             id="approveSelected"
@@ -236,10 +302,10 @@
             type="button"
             class="btn btn-newcolor"
             onclick="insertApprovals();"
-            value="Approve Selected"
+            value="{{buttonText}} Forms"
             data-target="#approvalModal"
             data-toggle="modal">
-            Approve Selected
+              {{buttonText}} Forms
           </button>
         {% include "snips/pendingApprovalModal.html" %}
         </div>
@@ -248,4 +314,30 @@
     </div>
   </div>
 </div>
+
+{# ##############################################################
+   Skip Approval Modal
+   ##############################################################}
+<div class="modal fade" id="skipApprovalModal" tabindex="-1" role="dialog" aria-labelledby="skipModalLabel" aria-describedby="skipModalBody">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <form action="/admin/skipStudentApproval" method="POST">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick= "clearTextArea()"><span aria-hidden="true">&times;</span></button>
+          <h3 class="modal-title" id="skipModalLabel">Skip Student Approval</h3>
+      </div>
+      <div class="modal-body" id="skipModalBody">
+          <input type="hidden" name="formID" id="skipApprovalFormID" />
+          <label class=" control-label text-left" for="skipNote">Enter Note:</label>
+          <textarea id="skipNote" name="skipNote" rows="4" cols="70" required></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal" onclick= "clearTextArea()">Close</button>
+        <input type="submit" class="btn btn-primary" value="Send to Pending" />
+      </div>
+      </form>
+    </div>
+  </div>
+</div>
+<!-- END OF MODAL -->
 {% endblock %}

@@ -1,39 +1,49 @@
-function goback(departmentName){
-  if (departmentName != "None") {
-    window.location.href = '/main/department/' + departmentName
+function goback(referrerPath){
+  if (referrerPath) {
+    window.location.href = referrerPath
   } else {
     window.location.href = '/';
   }
 }
 
 $('#positionTable tbody tr td').on('click',function(){
-  /*If boolean value is false, flash container letting user know that they do not
-  have access. Else, load student labor history modal.*/
  if (this.getAttribute('value') == 'false') {
    $("#flash_container").html('<div class="alert alert-danger" role="alert" id="flasher">You do not have access to this department\'s information.</div>');
    $("#flasher").delay(3000).fadeOut();
- }
- else {
-   loadLaborHistoryModal(this.id)
+ } else {
+   loadFormHistoryModal(this.id)
  }
 });
 
-function loadLaborHistoryModal(formHistory) {
+function loadFormHistoryModal(formHistory) {
   $("#modal").modal("show");
-  $("#modal").find('.modal-content').load('/laborHistory/modal/' + formHistory);
-  setTimeout(function(){ $(".loader").fadeOut("slow"); }, 500);
+  $(".loader").show();
+  
+  // This function is called when the modal content is loaded
+  $("#modal").find('.modal-content').load('/laborHistory/modal/' + formHistory, function() {
+    $(".loader").fadeOut("slow"); // Hide the loader after content is loaded
+  });
 }
 
-function redirection(laborStatusKey){
-  /*
-  When any of the three buttons is clicked, this function will append the 'href' attribute with the
-  correct redirection link and LSF primary key to each button
-  */
-  $("#alter").attr("href", "/alterLSF/" + laborStatusKey); // will go to the alterLSF controller
-  $("#rehire").attr("href", "/laborstatusform/" + laborStatusKey); // will go to the lsf controller
-  $("#release").attr("href", "/laborReleaseForm/" + laborStatusKey); // will go to labor release form controller
-  $("#sle").attr("href", "/sle/" + laborStatusKey); // will go to student labor evaluations controller
-  // console.log(laborStatusKey);
+$("#modal").on('transitionend', function(){ //Had to search for css element visibility changes to make this work
+  $('#emailLabor').on('click', mailToLabor);
+})
+
+function mailToLabor(){
+  let subject = `Labor Position Question about ${$('#studentDetails').text()}`
+  subject= subject.replace(/\s+/g, ' ')
+  let body = `%0D%0A%0D%0AStudent Name:${$('#studentDetails').text()}%0D%0A`+
+             `Term: ${$('#laborTerm').text()}%0D%0A`+
+             `Supervisor: ${$('#laborSupervisor').text()}%0D%0A`+
+             `Department (ID): ${$('#laborDepartment').text()}%0D%0A`+
+             `Job Type (Hours): ${$('#laborJobType').text()}%0D%0A`+
+             `Position (WLS): ${$('#laborPosition').text()}%0D%0A`+
+             `Start Date: ${$('#laborStartDate').text()}%0D%0A`+
+             `End Date: ${$('#laborEndDate').text()}`
+  body = body.replace(/(\s+|\&)/g, function(match) { //regex searches for whitespace characters or ampersand and replaces them accordingly
+    return match === "&" ? "%26" : "%20";
+  });
+  window.location.href = `mailto:labor_program@berea.edu?subject=${subject}&body=${body}`;
 }
 
 function fillPDF(laborStatusKey){
@@ -58,7 +68,7 @@ function fillPDF(laborStatusKey){
       doc.setFillColor(48, 71, 102)
       doc.rect(20, 90, 550, 18, 'F')
       doc.addImage(logo, 'JPEG', 15, 50, 125, 125) // first integer moves along x axis. Second alog y-axis
-      doc.text('Labor Program Office', 565, 120,'right')
+      doc.text('Berea\'s Work College Program Office', 565, 120,'right')
       doc.setFontType("normal");
       doc.text('Hafer-Gibson Building', 565, 130,'right')
       doc.text('CPO 2180', 565, 140,'right')
@@ -99,3 +109,16 @@ function withdrawform(formID){
            }
          });
        }
+function resubmitform(formHistoryId){
+  $.ajax({
+         method: "GET",
+         url: '/lsf/' + formHistoryId + '/submitToBanner',
+         contentType: 'application/json',
+         success: function(response) {
+            msgFlash(response,"success");
+         },
+         error: function(xhr) {
+            msgFlash(xhr.responseText,"fail");
+         }
+        });
+};

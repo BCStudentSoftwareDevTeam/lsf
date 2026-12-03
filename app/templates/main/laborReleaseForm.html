@@ -16,7 +16,7 @@
 
 <a class="skipContent" href="#condition" tabindex="1">Click to Skip</a>
 <div align="center">
-<h1> Labor Release Form </h1>
+<h1> Release Form </h1>
 
   <!-- <div class= "padding">
    <p>Fill out all fields in this form and click 'Submit' if you wish to release the selected
@@ -32,9 +32,9 @@
 
     <div class="container">
          <p>Fill out all fields in this form and click 'Submit' if you wish to release the selected
-           student from their current labor position.</p>
+           student from their current work college position.</p>
          <p>Note: This form should only be submited if the selected student will no longer be be working in your department. <br>Changes within the department
-           (supervisor, position, hours, etc.) should be completed by submitting a labor adjustment form.</p>
+           (supervisor, position, hours, etc.) should be completed by submitting a work adjustment form.</p>
         <div>
             <p class="required-mark">* Marked fields are required</p>
         </div>
@@ -42,9 +42,10 @@
       <div class="floatleft">
       {% for form in forms %}
       <div class="form-group">
-        <label>Student</label>
+        <label class="space"> Student</label>
+        <div class='form-text '></br></div> <!-- Space for the student name to align with the right side -->
         <div>
-          <input type="text" class="form-control" id="student" value="{{form.studentSupervisee.FIRST_NAME}} {{form.studentSupervisee.LAST_NAME}}" disabled></input>  <!--User CANNOT edit-->
+          <input type="text" class="form-control studentspace" id="student" value="{{form.studentSupervisee.FIRST_NAME}} {{form.studentSupervisee.LAST_NAME}}" disabled></input>  <!--User CANNOT edit-->
         </div>
       </div>
         <div class="form-group">
@@ -71,6 +72,17 @@
       <!-- All of the fields on the right -->
       <div class= "floatright" >
         <div class="form-group">
+            <label><span class="tooltip-right" data-tooltip="Required">Contacted Berea's Work College Program Office Member<span class="required-mark">*</span></span></label>
+            <div class='form-text'><small>Note: you are required to contact Berea's Work College Program office before submitting the form </small></div>
+          <div>
+            <select class="selectpicker" name="contactPerson" id="contactPerson" title="Name of the person you contacted from labor office" data-width="100%">
+              {% for admin in laborAdmins %}
+                <option value="{{admin.username}}">{{admin.fullName}} </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
           <label><span class="tooltip-right" data-tooltip="Required">Condition at Release<span class="required-mark">*</span></span></label>
           <div>
             <select class="selectpicker" name="condition" id="condition" title="Condition at release" data-width="100%">
@@ -91,7 +103,7 @@
         <div class="form-group">
           <label for="Notes"><span class="tooltip-right" data-tooltip="Required">Reason for Release<span class="required-mark">*</span></span></label>
           <div>
-            <textarea name="notes" rows="6" cols="73" id="reason"></textarea>
+            <textarea name="notes" rows="3" cols="73" id="reason"></textarea>
           </div>
         </div>
       </div>

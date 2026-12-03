@@ -3,11 +3,12 @@ from app.models import mainDB
 from app.models.department import Department
 from app.models.student import Student
 from app.models.supervisor import Supervisor
+from app.models.supervisorDepartment import SupervisorDepartment
 from app.models.laborStatusForm import LaborStatusForm
 from app.models.formHistory import FormHistory
 from app.models.user import User
 from peewee import DoesNotExist
-from app.logic.search import limitSearchByUserDepartment, studentDbToDict,getDepartmentsForSupervisor
+from app.logic.search import limitSearchByUserDepartment, studentDbToDict, getDepartmentsForSupervisor, getSupervisorsForDepartment
 
 @pytest.mark.integration
 def test_limitSearchByUserDepartment():
@@ -49,7 +50,7 @@ def test_limitSearchByUserDepartment():
 
         # intialize labor status forms
         inDeptForm = LaborStatusForm.create(StudentName = "Tyler Parton",
-                                            termCode = 202000,
+                                            termCode = 202600,
                                             studentSupervisee = "B10701360",
                                             supervisor = "B00763721",
                                             department = 1,
@@ -59,7 +60,7 @@ def test_limitSearchByUserDepartment():
                                             POSN_CODE = "S61407")
 
         outDeptForm = LaborStatusForm.create(StudentName = "Not Tyler",
-                                             termCode = 202000,
+                                             termCode = 202600,
                                              studentSupervisee = "B00000000",
                                              supervisor = "B00000001",
                                              department = 4,
@@ -108,6 +109,9 @@ def test_getDepartmentsForSupervisors():
 
         nonSupervisorDept = Department.create(DEPT_NAME="nonSupervisorDept", ACCOUNT="6740", ORG="9992", departmentCompliance = 1)
 
+        supervisorTableTestDept = Department.create(DEPT_NAME="testTable", ACCOUNT="6740", ORG="9998", departmentCompliance = 1)
+
+
         # Supervisor create so we can check when our superUser is the creator but tempSuper is the supervisor.
         tempSuper = Supervisor.create(ID = "B00000002",
                                            PIDM = 75,
@@ -148,7 +152,7 @@ def test_getDepartmentsForSupervisors():
 
         # Form in which our superUser is the supervisor and not the creator.
         lsf1 = LaborStatusForm.create(StudentName = "Tyler Parton",
-                                        termCode = 202000,
+                                        termCode = 202600,
                                         studentSupervisee = "B99999999",
                                         supervisor = supervisor.ID,
                                         department = supervisorDept.departmentID,
@@ -159,7 +163,7 @@ def test_getDepartmentsForSupervisors():
 
         #Form in which our superUser is the creator and not the supervisor.
         lsf2 = LaborStatusForm.create(StudentName = "Tyler Parton",
-                                        termCode = 202000,
+                                        termCode = 202600,
                                         studentSupervisee = "B99999999",
                                         supervisor = "B00000002",
                                         department = nonSupervisorDept.departmentID,
@@ -191,10 +195,45 @@ def test_getDepartmentsForSupervisors():
                                          reviewedBy = None,
                                          status = "Approved")
 
-
+    
         departments = list(getDepartmentsForSupervisor(supervisorUser))
         departments = [i.DEPT_NAME for i in departments]
         assert supervisorDept.DEPT_NAME in departments
         assert nonSupervisorDept.DEPT_NAME in departments
 
+        supervisorDeptTable = SupervisorDepartment.create(supervisor=supervisorUser.supervisor.ID,
+                                                    department=supervisorTableTestDept)
+
+        # check to make sure we get both the departments that a user interacted with and departments in the tavle
+        departments = list(getDepartmentsForSupervisor(supervisorUser))
+        departments = [i.DEPT_NAME for i in departments]
+        assert supervisorDeptTable.department.DEPT_NAME in departments
+        assert len(departments) == 3
+
+        # add existing department to table
+        SupervisorDepartment.create(supervisor=supervisorUser.supervisor.ID,
+                                    department=supervisorDept)
+
+        # make sure that a department is not duplicated if it is in the table and a user has forms for its
+        departments = list(getDepartmentsForSupervisor(supervisorUser))
+        assert len(departments) == 3
+
         transaction.rollback()
+
+@pytest.mark.integration
+def test_getSupervisorsForDepartment():
+
+    with mainDB.atomic() as transaction:
+
+        SupervisorDepartment.create(supervisor = 'B00763721', department = 1) 
+        SupervisorDepartment.create(supervisor = 'B12361006', department = 1)
+
+        supervisors = getSupervisorsForDepartment(1)
+        assert len(supervisors) == 2
+
+        testDept = Department.create(DEPT_NAME="supervisorDept", ACCOUNT="6740", ORG="2114", departmentCompliance = 1)
+        supervisors = getSupervisorsForDepartment(testDept)
+        assert len(supervisors) == 0
+        transaction.rollback()
+    
+    
