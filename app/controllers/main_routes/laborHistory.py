@@ -158,7 +158,7 @@ def populateModal(statusKey):
                     form.adjustedForm.oldValue = oldSupervisor.FIRST_NAME + " " + oldSupervisor.LAST_NAME # old supervisor name
                     form.adjustedForm.newValue = newSupervisor.FIRST_NAME +" "+ newSupervisor.LAST_NAME
 
-                if form.adjustedForm.fieldAdjusted == "position": # if position field has been changed in adjust form then retriev position name.
+                if form.adjustedForm.fieldAdjusted == "position": # if position field has been changed in adjust form then retrieve position name.
                     newPosition = (ActivePosition.select().where(ActivePosition.POSN_CODE == newValue).first())
                     oldPosition = ( LaborStatusForm.get_or_none(LaborStatusForm.POSN_CODE == oldValue) or types.SimpleNamespace(POSN_TITLE="Unknown - " + oldValue, WLS="?"))
 
