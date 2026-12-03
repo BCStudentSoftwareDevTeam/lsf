@@ -25,7 +25,7 @@ from app.logic.allPendingForms import saveStatus
 from app.logic.statusFormFunctions import *
 
 
-@main_bp.route('/laborstatusform', methods=['GET'])
+@main_bp.route('/laborstatusform', methods=['GET', 'POST'])
 @main_bp.route('/laborstatusform/<laborStatusKey>', methods=['GET'])
 def laborStatusForm(laborStatusKey = None):
     """ Render labor Status Form, and pre-populate LaborStatusForm page with the correct information when redirected from Labor History."""
@@ -38,6 +38,9 @@ def laborStatusForm(laborStatusKey = None):
             return redirect('/laborHistory/' + currentUser.student.ID)
 
     # Logged in
+    supervisorForms = ((FormHistory.select().where((FormHistory.historyType == "Labor Status Form") & (FormHistory.formID.termCode.termState) & ((FormHistory.formID.supervisor == currentUser.supervisor) | (FormHistory.createdBy == currentUser)))
+                                            .join(LaborStatusForm)
+                                            .join(Term)).distinct()).order_by(FormHistory.createdDate.desc())
     students = Tracy().getStudents()
     terms = Term.select().where(Term.termState == "open") # changed to term state, open, closed, inactive
     staffs = Tracy().getSupervisors()
@@ -61,6 +64,7 @@ def laborStatusForm(laborStatusKey = None):
                             forms = forms,
                             students = students,
                             terms = terms,
+                            supervisorForms = supervisorForms,
                             staffs = staffs,
                             departments = departments)
 
