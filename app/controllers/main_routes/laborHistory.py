@@ -13,6 +13,7 @@ from app.models.formHistory import *
 from app.models.overloadForm import *
 from app.models.department import *
 from app.models.student import Student 
+from app.models.activePosition import ActivePosition
 from app.models.emailTracker import EmailTracker
 from app.controllers.errors_routes.handlers import *
 from app.login_manager import require_login
@@ -157,12 +158,9 @@ def populateModal(statusKey):
                     form.adjustedForm.oldValue = oldSupervisor.FIRST_NAME + " " + oldSupervisor.LAST_NAME # old supervisor name
                     form.adjustedForm.newValue = newSupervisor.FIRST_NAME +" "+ newSupervisor.LAST_NAME
 
-                if form.adjustedForm.fieldAdjusted == "position": # if position field has been changed in adjust form then retriev position name.
-                    newPosition = Tracy().getPositionFromCode(newValue)
-                    try:
-                        oldPosition = Tracy().getPositionFromCode(oldValue)
-                    except:
-                        oldPosition = types.SimpleNamespace(POSN_TITLE="Unknown - " + oldValue, WLS="?")
+                if form.adjustedForm.fieldAdjusted == "position": # if position field has been changed in adjust form then retrieve position name.
+                    newPosition = (ActivePosition.select().where(ActivePosition.POSN_CODE == newValue).first())
+                    oldPosition = ( LaborStatusForm.get_or_none(LaborStatusForm.POSN_CODE == oldValue) or types.SimpleNamespace(POSN_TITLE="Unknown - " + oldValue, WLS="?"))
 
                     # temporarily storing the new position name in new value, and old position name in old value
                     # because we want to show these information in the hmtl template.

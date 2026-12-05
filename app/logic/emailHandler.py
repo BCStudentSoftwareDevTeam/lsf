@@ -10,9 +10,9 @@ from app.models.user import*
 from app.models.status import*
 from app.models.student import*
 from app.models.department import Department
+from app.models.activePosition import ActivePosition
 from datetime import datetime
 from app.models.emailTracker import *
-from app.logic.tracy import Tracy
 import string
 import re
 from html import escape
@@ -100,23 +100,22 @@ class emailHandler():
             new_value = str(adjustment.newValue)
 
             if field_adjusted == "supervisor":
-                from app.logic.userInsertFunctions import createSupervisorFromTracy
-                new_supervisor = createSupervisorFromTracy(bnumber=adjustment.newValue)
+                newSupervisor = Supervisor.select().where(Supervisor.ID == self.formHistory.adjustedForm.newValue)
                 old_supervisor = history.formID.supervisor
                 old_value = "{} {}".format(
                     old_supervisor.FIRST_NAME, old_supervisor.LAST_NAME
                 )
                 new_value = "{} {}".format(
-                    new_supervisor.FIRST_NAME, new_supervisor.LAST_NAME
+                    newSupervisor.FIRST_NAME, newSupervisor.LAST_NAME
                 )
             elif field_adjusted == "position":
-                current_position = Tracy().getPositionFromCode(adjustment.oldValue)
-                new_position = Tracy().getPositionFromCode(adjustment.newValue)
+                currentPosition = (ActivePosition.select().where(ActivePosition.POSN_CODE == self.formHistory.adjustedForm.oldValue).first())
+                newPosition = (ActivePosition.select().where(ActivePosition.POSN_CODE == self.formHistory.adjustedForm.newValue).first())
                 old_value = "{} ({})".format(
-                    current_position.POSN_TITLE, current_position.WLS
+                    currentPosition.POSN_TITLE, currentPosition.WLS
                 )
                 new_value = "{} ({})".format(
-                    new_position.POSN_TITLE, new_position.WLS
+                    newPosition.POSN_TITLE, newPosition.WLS
                 )
             elif field_adjusted == "department":
                 old_value = Department.get(
