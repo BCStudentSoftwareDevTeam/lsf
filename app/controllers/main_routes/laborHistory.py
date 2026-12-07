@@ -19,11 +19,9 @@ from app.controllers.errors_routes.handlers import *
 from app.login_manager import require_login
 from app.logic.download import CSVMaker
 from app.logic.buttonStatus import ButtonStatus
-from app.logic.tracy import Tracy
 from app.models.supervisor import Supervisor
 from app.models.department import Department
 from app.models.formHistory import FormHistory
-from app.logic.tracy import Tracy
 from app.logic.userInsertFunctions import getOrCreateStudentRecord
 from app.logic.utils import setReferrerPath
 from app.logic.download import saveFormSearchResult, retrieveFormSearchResult
