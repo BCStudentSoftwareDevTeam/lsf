@@ -17,6 +17,7 @@ from app.models.term import Term
 from app.models.student import Student
 from app.models.historyType import HistoryType
 from app.models.status import Status
+from app.models.activePosition import ActivePosition
 from flask import json, template_rendered
 from contextlib import contextmanager
 
@@ -300,6 +301,7 @@ def test_fetchPositions(setup):
         term = Term.create(termCode=22332, termName="T", termStart="2020-07-01", termEnd="2020-12-31", termState=True)
         student = Student.create(ID="B1", preferred_name="N", legal_name="N", LAST_NAME="Z", STU_EMAIL="x@x.com")
         supervisor = Supervisor.create(ID="S1")
+        goodPosition = ActivePosition.create(department =deptOk.departmentID, POSN_TITLE="Good Position", POSN_CODE="S61407", WLS="W1")
         lsfGood = LaborStatusForm.create(
             laborStatusFormID=98765,
             termCode=term,
