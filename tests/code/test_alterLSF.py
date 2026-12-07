@@ -408,6 +408,7 @@ def test_alterLSF(setup):
         currentUser = User.get(User.userID == 3)
         status, _ = Status.get_or_create(statusName="Approved")
         historyType, _ = HistoryType.get_or_create(historyTypeName="Labor Status Form")
+        goodPosition = ActivePosition.create(department =deptOk.departmentID, POSN_TITLE="Good Position", POSN_CODE="S61407", WLS="W1")
         lsfGood = LaborStatusForm.create(
             laborStatusFormID=98765,
             termCode=term,
@@ -482,14 +483,9 @@ def test_alterLSF(setup):
             assert deptOk.departmentID in departments
             assert deptOther.departmentID in departments
             positions = ctx["positions"]
-            positionIDs = {
-                p.formID.laborStatusFormID if hasattr(p, "formID")
-                else p.laborStatusFormID
-                for p in positions
-            }
-            assert lsfGood.laborStatusFormID in positionIDs
-            assert lsfDummy.laborStatusFormID in positionIDs
-            assert lsfOther.laborStatusFormID not in positionIDs
+            positionCodes = {position.POSN_CODE for position in positions}
+            assert positionCodes == {goodPosition.POSN_CODE}
+
         resetLSF()
         transaction.rollback()
 
