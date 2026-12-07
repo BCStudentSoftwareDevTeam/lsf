@@ -77,103 +77,105 @@ fieldsChangedContractHours = {'contractHours':{'oldValue': '40', 'newValue': '60
 @pytest.mark.integration
 def test_adjustLSF(setup):
     with app.test_request_context():
-        term = Term.create(
-            termCode=999999,
-            termName="Test Term",
-            termStart=date(2020, 7, 1),
-            termEnd=date(2020, 12, 31),
-            termState=True
-        )
-        student = Student.create(
-            ID="B12345678",
-            preferred_name="Nyan",
-            legal_name="Nyan",
-            LAST_NAME="Zaw",
-            STU_EMAIL="imran@berea.edu"
-        )
-        dept = Department.create(
-            DEPT_NAME="SSDT",
-            ACCOUNT="SSDTACC",
-            ORG="SSDTORG"
-        )
-        supervisor = Supervisor.get(ID="B12361006")
-        supervisorOld = Supervisor.get(ID="B12365892")
+        with mainDB.transaction() as transaction:
+            term = Term.create(
+                termCode=999999,
+                termName="Test Term",
+                termStart=date(2020, 7, 1),
+                termEnd=date(2020, 12, 31),
+                termState=True
+            )
+            student = Student.create(
+                ID="B12345678",
+                preferred_name="Nyan",
+                legal_name="Nyan",
+                LAST_NAME="Zaw",
+                STU_EMAIL="imran@berea.edu"
+            )
+            dept = Department.create(
+                DEPT_NAME="SSDT",
+                ACCOUNT="SSDTACC",
+                ORG="SSDTORG"
+            )
+            supervisor = Supervisor.get(ID="B12361006")
+            supervisorOld = Supervisor.get(ID="B12365892")
 
-        lsf = LaborStatusForm.create(
-            laborStatusFormID=2000,
-            termCode=term,
-            studentSupervisee=student,
-            supervisor=supervisor,
-            department=dept,
-            jobType="Primary",
-            WLS="OLDWLS",
-            POSN_TITLE="Old Position",
-            POSN_CODE="S61419",
-            contractHours=40,
-            weeklyHours=10,
-            supervisorNotes="old notes."
-        )
-        LaborStatusForm.create(
-            laborStatusFormID=2001,
-            termCode=term,
-            studentSupervisee=student,
-            supervisor=supervisorOld,
-            department=dept,
-            jobType="Primary",
-            WLS="OLDWLS",
-            POSN_TITLE="Old Position Title",
-            POSN_CODE="S61419"
-        )
+            lsf = LaborStatusForm.create(
+                laborStatusFormID=2000,
+                termCode=term,
+                studentSupervisee=student,
+                supervisor=supervisor,
+                department=dept,
+                jobType="Primary",
+                WLS="OLDWLS",
+                POSN_TITLE="Old Position",
+                POSN_CODE="S61419",
+                contractHours=40,
+                weeklyHours=10,
+                supervisorNotes="old notes."
+            )
+            LaborStatusForm.create(
+                laborStatusFormID=2001,
+                termCode=term,
+                studentSupervisee=student,
+                supervisor=supervisorOld,
+                department=dept,
+                jobType="Primary",
+                WLS="OLDWLS",
+                POSN_TITLE="Old Position Title",
+                POSN_CODE="S61419"
+            )
 
-        # New position code row
-        LaborStatusForm.create(
-            laborStatusFormID=2002,
-            termCode=term,
-            studentSupervisee=student,
-            supervisor=supervisorOld,
-            department=dept,
-            jobType="Primary",
-            WLS="NEWWLS",
-            POSN_TITLE="New Position Title",
-            POSN_CODE="S61407"
-        )
+            # New position code row
+            LaborStatusForm.create(
+                laborStatusFormID=2002,
+                termCode=term,
+                studentSupervisee=student,
+                supervisor=supervisorOld,
+                department=dept,
+                jobType="Primary",
+                WLS="NEWWLS",
+                POSN_TITLE="New Position Title",
+                POSN_CODE="S61407"
+            )
 
-        fieldName = 'supervisorNotes'
-        adjustLSF(fieldsChanged, fieldName, lsf, currentUser)
-        assert Notes.get(Notes.notesContents == 'new notes.')
+            fieldName = 'supervisorNotes'
+            adjustLSF(fieldsChanged, fieldName, lsf, currentUser)
+            assert Notes.get(Notes.notesContents == 'new notes.')
 
-        fieldName = 'supervisor'
-        adjustLSF(fieldsChanged, fieldName, lsf, currentUser)
-        adjustedForm = AdjustedForm.get(AdjustedForm.fieldAdjusted == fieldName)
-        assert adjustedForm.oldValue == 'B12361006'
-        assert adjustedForm.newValue == 'B12365892'
+            fieldName = 'supervisor'
+            adjustLSF(fieldsChanged, fieldName, lsf, currentUser)
+            adjustedForm = AdjustedForm.get(AdjustedForm.fieldAdjusted == fieldName)
+            assert adjustedForm.oldValue == 'B12361006'
+            assert adjustedForm.newValue == 'B12365892'
 
-        fieldName = 'position'
-        adjustLSF(fieldsChanged, fieldName, lsf, currentUser)
-        adjustedForm = AdjustedForm.get(AdjustedForm.fieldAdjusted == fieldName)
-        assert adjustedForm.oldValue == 'S61419'
-        assert adjustedForm.newValue == 'S61407'
+            fieldName = 'position'
+            adjustLSF(fieldsChanged, fieldName, lsf, currentUser)
+            adjustedForm = AdjustedForm.get(AdjustedForm.fieldAdjusted == fieldName)
+            assert adjustedForm.oldValue == 'S61419'
+            assert adjustedForm.newValue == 'S61407'
 
-        fieldName = 'weeklyHours'
-        adjustLSF(fieldsChanged, fieldName, lsf, currentUser)
-        adjustedForm = AdjustedForm.get(AdjustedForm.fieldAdjusted == fieldName)
-        assert adjustedForm.oldValue == '10'
-        assert adjustedForm.newValue == '12'
+            fieldName = 'weeklyHours'
+            adjustLSF(fieldsChanged, fieldName, lsf, currentUser)
+            adjustedForm = AdjustedForm.get(AdjustedForm.fieldAdjusted == fieldName)
+            assert adjustedForm.oldValue == '10'
+            assert adjustedForm.newValue == '12'
 
-        # adjusted overload
-        adjustLSF(fieldsChangedOverload, fieldName, lsf, currentUser)
-        formHistory = FormHistory.get((FormHistory.formID == lsf.laborStatusFormID) &
-                                      (FormHistory.historyType == 'Labor Overload Form'))
-        adjustedForm = AdjustedForm.get(AdjustedForm.adjustedFormID == formHistory.adjustedForm)
-        assert adjustedForm.oldValue == '10'
-        assert adjustedForm.newValue == '20'
-        assert formHistory.historyType.historyTypeName == 'Labor Overload Form'
+            # adjusted overload
+            adjustLSF(fieldsChangedOverload, fieldName, lsf, currentUser)
+            formHistory = FormHistory.get((FormHistory.formID == lsf.laborStatusFormID) &
+                                        (FormHistory.historyType == 'Labor Overload Form'))
+            adjustedForm = AdjustedForm.get(AdjustedForm.adjustedFormID == formHistory.adjustedForm)
+            assert adjustedForm.oldValue == '10'
+            assert adjustedForm.newValue == '20'
+            assert formHistory.historyType.historyTypeName == 'Labor Overload Form'
 
-        fieldName = 'contractHours'
-        adjustLSF(fieldsChangedContractHours, fieldName, lsf, currentUser)
-        adjustedForm = AdjustedForm.get(AdjustedForm.fieldAdjusted == fieldName)
-        assert adjustedForm.oldValue == '40'
-        assert adjustedForm.newValue == '60'
+            fieldName = 'contractHours'
+            adjustLSF(fieldsChangedContractHours, fieldName, lsf, currentUser)
+            adjustedForm = AdjustedForm.get(AdjustedForm.fieldAdjusted == fieldName)
+            assert adjustedForm.oldValue == '40'
+            assert adjustedForm.newValue == '60'
+            transaction.rollback()
 
 @pytest.mark.integration
 def test_modifyLSF(setup):
