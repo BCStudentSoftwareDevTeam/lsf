@@ -202,6 +202,7 @@ def test_modifyLSF(setup):
         )
         oldSupervisor = Supervisor.get(ID="B12361006")
         newSupervisor = Supervisor.get(ID="B12365892")
+        goodPosition = ActivePosition.create(department =dept.departmentID, POSN_TITLE="Good Position", POSN_CODE="S61407", WLS="W1")
         lsf = LaborStatusForm.create(
             laborStatusFormID=98765,
             termCode=term,
