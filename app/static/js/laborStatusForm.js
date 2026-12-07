@@ -3,7 +3,7 @@ var display_failed = [];
 var laborStatusFormNote = null;
 
 $(document).ready(function(){
-  $('#lsfTable').DataTable({
+  $('#mytable').DataTable({
     language: {
       lengthMenu: " _MENU_ entries per page",
       search: "Search: "
@@ -405,6 +405,25 @@ function showNotesModal(glyphicon){// pops up Note Modal when notes glyphicon is
 function saveNotes(arrayIndex){ // saves notes written in textarea when save button of modal is clicked
   if($("#modal_text").val() != ""){
     globalArrayOfStudents[arrayIndex].stuNotes = $("#modal_text").val();
+  }
+}
+
+function deleteRow(glyphicon) {
+  var rowParent = glyphicon.parentNode.parentNode;
+  var table = document.getElementById("mytable").getElementsByTagName("tbody")[0];
+  for (var i = 0, row; row = table.rows[i]; i++) {
+    if (rowParent === table.rows[i]) {
+      $(glyphicon).parents("tr").remove();
+      globalArrayOfStudents.splice(i, 1);
+      if(globalArrayOfStudents.length > 1){
+        document.cookie = JSON.stringify(globalArrayOfStudents) + ";max-age=28800;";
+      }
+      else {
+        parsedArrayOfStudentCookies = document.cookie;
+        document.cookie = parsedArrayOfStudentCookies + ";max-age=0;";
+      }
+      break;
+    }
   }
 }
 
