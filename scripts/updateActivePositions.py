@@ -16,7 +16,7 @@ def populate_active_positions():
             updatePositionRecords()
             for position in activePositions:
                 departmentID = Department.get_or_none(Department.DEPT_NAME == position[0])        
-                ActivePosition.create(department = departmentID, POSN_TITLE = position[2], POSN_CODE = position[3], WLS = position[3])
+                ActivePosition.create(department = departmentID, POSN_TITLE = position[2], POSN_CODE = position[1], WLS = position[3])
 
 if __name__ == "__main__":
     populate_active_positions()
