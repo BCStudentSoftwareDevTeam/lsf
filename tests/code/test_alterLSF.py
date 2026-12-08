@@ -114,6 +114,19 @@ def test_adjustLSF(setup):
                 weeklyHours=10,
                 supervisorNotes="old notes."
             )
+            lsfHistory = FormHistory.create(
+                formHistoryID=2000,
+                formID=2000,
+                historyType='Labor Status Form',
+                adjustedForm=None,
+                overloadForm=None,
+                createdBy=supervisor.PIDM,
+                createdDate='07/21/2020',
+                reviewedDate=None,
+                reviewedBy=None,
+                status='Pending',
+                rejectReason=None
+            )
             LaborStatusForm.create(
                 laborStatusFormID=2001,
                 termCode=term,
