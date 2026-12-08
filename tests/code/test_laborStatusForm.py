@@ -16,6 +16,7 @@ from app.models.laborStatusForm import LaborStatusForm
 from app.models.term import Term
 from app.models.student import Student
 from app.models.historyType import HistoryType
+from app.models.activePosition import ActivePosition
 from app.models.status import Status
 from flask import json, template_rendered
 from contextlib import contextmanager
@@ -63,7 +64,7 @@ def resetLSF():
 
 currentUser = User.get(User.userID == 1) # Scott Heggen's entry in User table
 lsf = LaborStatusForm.get(LaborStatusForm.laborStatusFormID == 2)
-fieldsChanged = {'supervisor':{'oldValue':'B12361006', 'newValue':'B12365892','date':'07/21/2020'},
+fieldsChanged = {'supervisor':{'oldValue':'B12361006', 'newValue':'B12361008','date':'07/21/2020'},
        'weeklyHours':{'oldValue': '10', 'newValue': '12', 'date': '07/21/2020'},
        'position':{'oldValue': 'S61419', 'newValue': 'S61407', 'date': '07/21/2020'},
        'supervisorNotes':{'oldValue':'old notes.', 'newValue':'new notes.'}
@@ -94,10 +95,12 @@ def test_getPositions(setup):
             STU_EMAIL="imran@berea.edu"
         )
         supervisor1 = Supervisor.create(ID="B12361007", PIDM = 14578, LAST_NAME = "Bledsoe", legal_name = "Finn", preferred_name = "Finn", EMAIL="bledsoef@berea.edu", CPO="5467", DEPT_Name="SSDT")
-        supervisor2 = Supervisor.create(ID="B12365892", PIDM = 14579, LAST_NAME = "Bledsoe", legal_name = "Jason", preferred_name = "Jason", EMAIL="bledsoej@berea.edu", CPO="5468", DEPT_Name="SSDT")
+        supervisor2 = Supervisor.create(ID="B12361008", PIDM = 14579, LAST_NAME = "Bledsoe", legal_name = "Jason", preferred_name = "Jason", EMAIL="bledsoej@berea.edu", CPO="5468", DEPT_Name="SSDT")
         currentUser = User.get(User.userID == 3)
         status, _ = Status.get_or_create(statusName="Approved")
         historyType, _ = HistoryType.get_or_create(historyTypeName="Labor Status Form")
+        goodPosition = ActivePosition.create(department =deptOk.departmentID, POSN_TITLE="Good Position", POSN_CODE="S61407", WLS="W1")
+        dummyPosition = ActivePosition.create(department =deptOk.departmentID, POSN_TITLE="Dummy Position", POSN_CODE="S12345", WLS="W0")
         lsfGood = LaborStatusForm.create(
             laborStatusFormID=98765,
             termCode=term,
