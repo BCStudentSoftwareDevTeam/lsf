@@ -425,6 +425,14 @@ function deleteRow(glyphicon) {
       break;
     }
   }
+  if (globalArrayOfStudents.length <= 0) {
+  $("#selectedTerm").prop("disabled", false);
+  $("#selectedTerm").selectpicker("refresh");
+  $("#selectedSupervisor").prop("disabled", false);
+  $("#selectedSupervisor").selectpicker("refresh");
+  $("#selectedDepartment").prop("disabled", false);
+  $("#selectedDepartment").selectpicker("refresh");
+  }
 }
 
 function msgFlash(flash_message, status){
@@ -755,7 +763,7 @@ function createModalContent() { // Populates Submit Modal with Student informati
                       globalArrayOfStudents[i].stuContractHours + " hours";
       modalList.push(bigString);
     }
-    $("#SubmitModalText").html("Labor status form will be submitted for:<br><br>" +
+    $("#SubmitModalText").html("Status form(s) will be submitted for:<br><br>" +
                                                             "<ul style=\"display:inline-block;text-align:left;\">" +
                                                             modalList.join("</li>")+"</ul>"+
                                                             "<br><br>The status form will be eligible for approval in one business day.");

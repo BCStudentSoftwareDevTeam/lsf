@@ -240,54 +240,50 @@
 
 <div style="margin-top: 370px; margin-bottom: 25px;">
   <h3>Recently Added Students</h3>
-  <p><b>Displays all added students over the last 7 days</b></p>
+  <p><strong>Displays all added students over the last 7 days</strong></p>
 </div>
-  <table class="table table-striped" id="mytable">
-    <thead>
-      <tr>
-        <th id ='studentName'>Student </th>
-        <th id = "positionTable">Position (WLS) </th>
-        <th id = "jobTable">Job Type </th>
-        <th id = "hoursTable">Hours</th>
-        <th id = "term">Term</th>
-        <th id = "datesTable">Contract Dates</th>
-        <th id = "notes" data-orderable="false"></th>
-      </tr>
-      </thead>
-      {% for form in supervisorForms %}
-      <tr>
-        <td>{{form.formID.studentName}}</td>
-        <td>{{form.formID.POSN_CODE}} ({{form.formID.WLS}})</td>
-        <td>{{form.formID.jobType}}</td>
-        <td>{{form.formID.weeklyHours}}</td>
-        <td>{{form.formID.termCode.termName}}</td>
-        <td>{{form.formID.startDate.strftime("%m/%d/%y")}} – {{form.formID.endDate.strftime("%m/%d/%y")}}</td>
-        <td>
-          <div class="dropdown">
-            <button class="btn btn-primary dropdown-toggle" type="button" id="menu1" data-toggle="dropdown">Actions <span class="caret"></span></button>
-            <ul class="dropdown-menu dropdown-menu-right" role="menu" aria-labelledby="menu1" style="min-width: 100%;">
-              <li role="presentation">
-                <a role="menuitem" href="/alterLSF/{{form.formID.laborStatusFormID}}" class="btn btn-secondary">Edit</a>
-              </li>
-              <li role="presentation">
-                <a role="menuitem" onclick = "showNotesModal(this.parentNode.parentNode.parentNode)" class="btn btn-secondary">Add Notes</a>
-              </li>
-              <li role="presentation">
-                <a role="menuitem" onclick= "deleteRow(this.parentNode.parentNode.parentNode)" class="btn btn-secondary">Withdraw</a>
-              </li>
-            </ul>
-          </div>
-        </td>
 
-        <!-- <td align="center"><a href="#\" data-toggle="modal" tabindex="0" aria-label="View Notes" onclick = "showNotesModal()" id= "nGlyphicon" ><span class="glyphicon glyphicon-edit"></span></a></td>
-        <td align="center"><a href="/alterLSF/{{form.formID.laborStatusFormID}}" tabindex="0" aria-label="Edit Contract"><span class="glyphicon glyphicon-pencil" style="color:green;"></span></a></td>
-        <td align="center"><a href="#" onclick= "deleteRow()" tabindex="0" aria-label="Withdraw Contract" id="rGlyphicon"><span class="glyphicon glyphicon-remove" style="color:red;"></span></a></td> -->
-    
-      </tr>
-      {% endfor %}
-    <tbody id='tbodyid'></tbody>
-  </table>
-  {% include "snips/LSFModals.html" %}
+<table class="table table-striped" id="mytable">
+  <thead>
+    <tr>
+      <th id ='studentName'>Student </th>
+      <th id = "positionTable">Position (WLS) </th>
+      <th id = "jobTable">Job Type </th>
+      <th id = "hoursTable">Hours</th>
+      <th id = "term">Term</th>
+      <th id = "datesTable">Contract Dates</th>
+      <th id = "notes" data-orderable="false"></th>
+    </tr>
+  </thead>
+  {% for form in supervisorForms %}
+  <tr>
+    <td>{{form.formID.studentName}}</td>
+    <td>{{form.formID.POSN_CODE}} ({{form.formID.WLS}})</td>
+    <td>{{form.formID.jobType}}</td>
+    <td>{{form.formID.weeklyHours}}</td>
+    <td>{{form.formID.termCode.termName}}</td>
+    <td>{{form.formID.startDate.strftime("%m/%d/%y")}} – {{form.formID.endDate.strftime("%m/%d/%y")}}</td>
+    <td>
+      <div class="dropdown">
+        <button class="btn btn-primary dropdown-toggle" type="button" id="menu1" data-toggle="dropdown">Actions <span class="caret"></span></button>
+        <ul class="dropdown-menu dropdown-menu-right" role="menu" aria-labelledby="menu1" style="min-width: 100%;">
+          <li role="presentation">
+            <a role="menuitem" href="/alterLSF/{{form.formID.laborStatusFormID}}" class="btn btn-secondary">Edit</a>
+          </li>
+          <li role="presentation">
+            <a role="menuitem" onclick = "showNotesModal(this.parentNode.parentNode.parentNode)" class="btn btn-secondary">Add Notes</a>
+          </li>
+          <li role="presentation">
+            <a role="menuitem" onclick= "deleteRow(this.parentNode.parentNode.parentNode)" class="btn btn-secondary">Withdraw</a>
+          </li>
+        </ul>
+      </div>
+    </td>
+  </tr>
+  {% endfor %}
+  <tbody id='tbodyid'></tbody>
+</table>
+{% include "snips/LSFModals.html" %}
 </div>
 </form>
 {% endblock %}
