@@ -3,6 +3,12 @@ var display_failed = [];
 var laborStatusFormNote = null;
 
 $(document).ready(function(){
+  $('#mytable').DataTable({
+    language: {
+      lengthMenu: " _MENU_ entries per page",
+      search: "Search: "
+    },
+  });
   if($("#selectedDepartment").val()){ // prepopulates position on redirect from rehire button and checks whether department is in compliance.
     checkCompliance($("#selectedDepartment"));
     getDepartment($("#selectedDepartment"));
@@ -12,22 +18,36 @@ $(document).ready(function(){
     $("#selectedHoursPerWeek").val(value);
     fillHoursPerWeek("fillhours");
   }
+  console.log("CAN YOU HEAR ME?")
   var cookies = document.cookie;
-  if (cookies){
-    parsedArrayOfStudentCookies = JSON.parse(cookies);
-    document.cookie = parsedArrayOfStudentCookies + ";max-age=28800;";
-    for (i in parsedArrayOfStudentCookies) {
-      createAndFillTable(parsedArrayOfStudentCookies[i]);
-    }
-    $("#selectedTerm option[value=" + parsedArrayOfStudentCookies[0].stuTermCode + "]").attr('selected', 'selected');
-    $("#selectedSupervisor option[value=" + parsedArrayOfStudentCookies[0].stuSupervisorID + "]").attr('selected', 'selected');
-    $("#selectedDepartment option[value=\"" + parsedArrayOfStudentCookies[0].stuDepartmentORG + "\"]").attr('selected', 'selected');
-    getDepartment($("#selectedDepartment"));
-    preFilledDate($("#selectedTerm"));
-    showAccessLevel($("#selectedTerm"));
-    disableTermSupervisorDept();
+  console.log(cookies);
+  if (cookies.includes("lsfPreselected=")){
+      console.log("YES")
+      console.log(cookies)
+      console.log("I CAN")
+      var cookieData = parseCookie(document.cookie)
+      console.log(cookieData)
+      var presetData = (cookieData).split(",")
+      console.log(presetData)
+      $("#selectedSupervisor").val(presetData[0])
+      $("#selectedDepartment").val(presetData[1])
+      checkCompliance($("#selectedDepartment"));
+      getDepartment($("#selectedDepartment"));
+      $("#selectedTerm").val(presetData[2])
+      preFilledDate($("#selectedTerm"))
+      $('#position').val(presetData[3]).prop('selected', true);
+      $('select[name=position]').change()
+      $("#jobType").val(presetData[4])
+      fillHoursPerWeek()
+      $("#selectedHoursPerWeek").val(presetData[5])
   }
 });
+
+$("#addMoreStudent").click(function() {
+  document.cookie = "lsfPreselected=" + $("#selectedSupervisor").val() + "," + $("#selectedDepartment").val() + ',' + $("#selectedTerm").val() + "," + $('#position option:selected').val() + "," + $("#jobType").val() + "," + $("#selectedHoursPerWeek").val() + "; max-age=86400";
+  // all the data is saved over a day
+});
+
 
 $("#laborStatusForm").submit(function(event) {
   event.preventDefault();
@@ -59,6 +79,23 @@ $("#jobType").change(function(){ // Pops up a modal for Seconday Postion
       $("#warningModalText").html("The labor student and the supervisor of this secondary position should obtain permission from the primary supervisor before submitting this labor status form.");
       }
   });
+
+  function parseCookie(str){
+    console.log(str)
+    var pageCookies = str.split(";")
+    console.log(pageCookies)
+    let desiredString;
+    for (let i = 0; i < pageCookies.length; i++) {
+      if (pageCookies[i].includes("lsfPreselected=")) {
+        desiredString = pageCookies[i];
+        break;
+        }
+      }
+    console.log(desiredString);
+    lsfData = desiredString.split("=")
+    // '{"termCode":"202100","departmentID":"70","supervis…","formStatus":[],"formType":[],"evaluations":[]}']
+    return lsfData[1];
+    };
 
 function checkIfFreshman() {
   var jobType = $("#jobType").val();
@@ -227,8 +264,9 @@ function getDepartment(object, stopSelectRefresh="") { // get department from se
           .attr("data-content", "<span>" + response[key].position + " " + "(" + response[key].WLS+ ")"
           + "</span>" + "<small class='text-muted'>" + " " + "(" + response[key].positionCode + ")" + "</small>")
           .attr("id", key)
-          .attr("value", response[key].position)
+          .attr("value", key)
           .attr("data-wls", response[key].WLS)
+
      );
 
    }
@@ -314,6 +352,7 @@ function checkCompliance(obj) {
         url: url,
         dataType: "json",
         success: function (response){
+          console.log(response);
           if(response.Department["Department Compliance"] == false){
             $("#warningModal").modal("show");
             $("#warningModalTitle").html("Warning");
@@ -336,15 +375,6 @@ function checkCompliance(obj) {
       });
 }
 
-// TABLE LABELS
-$("#contractHours").hide();
-$("#hoursPerWeek").hide();
-$("#JobTypes").hide();
-$("#plus").hide();
-$("#mytable").hide();
-$("#failedTable").hide();
-
-
 function showAccessLevel(){ // Make Table labels appear
   if ($("#selectedSupervisor").val() && $("#selectedDepartment").val() && $("#selectedTerm").val()){
     var isBreak = $("#selectedTerm").find("option:selected").data("termbreak");
@@ -362,13 +392,8 @@ function showAccessLevel(){ // Make Table labels appear
     }
   }
 }
-// TABLE LABELS
 
-// hide review button will show when add student is clicked
-$("#reviewButton").hide();
-//end
-
-// Table glyphicons
+// Action Button
 function showNotesModal(glyphicon){// pops up Note Modal when notes glyphicon is clicked
   var rowParent = glyphicon.parentNode.parentNode;
   var table = document.getElementById("mytable").getElementsByTagName("tbody")[0];
@@ -388,33 +413,25 @@ function saveNotes(arrayIndex){ // saves notes written in textarea when save but
   }
 }
 
-function deleteRow(glyphicon) {
-  var rowParent = glyphicon.parentNode.parentNode;
-  var table = document.getElementById("mytable").getElementsByTagName("tbody")[0];
-  for (var i = 0, row; row = table.rows[i]; i++) {
-    if (rowParent === table.rows[i]) {
-      $(glyphicon).parents("tr").remove();
-      globalArrayOfStudents.splice(i, 1);
-      if(globalArrayOfStudents.length > 1){
-        document.cookie = JSON.stringify(globalArrayOfStudents) + ";max-age=28800;";
-      }
-      else {
-        parsedArrayOfStudentCookies = document.cookie;
-        document.cookie = parsedArrayOfStudentCookies + ";max-age=0;";
-      }
-      break;
-    }
-  }
-  if (globalArrayOfStudents.length <= 0) {
-    $("#selectedTerm").prop("disabled", false);
-    $("#selectedTerm").selectpicker("refresh");
-    $("#selectedSupervisor").prop("disabled", false);
-    $("#selectedSupervisor").selectpicker("refresh");
-    $("#selectedDepartment").prop("disabled", false);
-    $("#selectedDepartment").selectpicker("refresh");
-  }
+function deleteRow(withdrawButton) {
+  var rowParent = withdrawButton.closest("tr");
+  $(withdrawButton).parents("tr").remove();
+  // TODO: A function for withdrawing a student needs to be added in the laborStatusForm.py file! 
 }
-//END of glyphicons
+
+function msgFlash(flash_message, status){
+    if (status === "success") {
+        category = "success";
+        $("#flash_container").prepend("<div class=\"alert alert-"+ category +"\" role=\"alert\" id=\"flasher\">"+flash_message+"</div>");
+        $("#flasher").delay(5000).fadeOut();
+    }
+    else {
+        category = "danger";
+        $("#flash_container").prepend("<div class=\"alert alert-"+ category +"\" role=\"alert\" id=\"flasher\">"+flash_message+"</div>");
+        $("#flasher").delay(5000).fadeOut();
+    }
+
+}
 
 // TABLE
 function searchDataToPrepareToCheckPrimaryPosition() { // displays table when plus glyphicon is clicked and check if fields are filled out
@@ -564,18 +581,19 @@ function checkPrimaryPositionToCreateTheTable(studentDict) {
 function initialLSFInsert(studentDict){ //Add student info to the table if they have no previous lsf's in the database
   if (checkDuplicate(studentDict) == false){
       checkTotalHours(studentDict);
-      createAndFillTable(studentDict);
+      createAndFillTable(studentDict, reviewButtonFunctionality);
   }
 }
 
-function createAndFillTable(studentDict) {
+function createAndFillTable(studentDict, callback=null) {
   globalArrayOfStudents.push(studentDict);
-  document.cookie = JSON.stringify(globalArrayOfStudents) + ";max-age=28800;";
+  if(callback){
+    callback()
+  }
   $("#mytable").show();
   $("#jobTable").show();
   $("#hoursTable").show();
   var isBreak = (studentDict).isTermBreak;
-  var table = document.getElementById("mytable").getElementsByTagName("tbody")[0]; //This one needs document.getElementById, it won't work without it
   if (!isBreak) {
     var notesID0 = String((studentDict).stuName + (studentDict).stuJobType + (studentDict).stuPosition);
     var notesID1 = notesID0.replace(/ /g, "");
@@ -704,7 +722,6 @@ $("#resetConfirmButton").click(function(){
     $("#warningModal").modal('hide');
     globalArrayOfStudents = [];
     $("#tbodyid tr").remove();
-    document.cookie = JSON.stringify(globalArrayOfStudents) + ";max-age=0;";
     location.reload();
 });
 
@@ -859,4 +876,5 @@ function releaseAndRehire(){
       }
     }
   })
+
 }
