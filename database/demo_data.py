@@ -16,6 +16,7 @@ from app.models.user import User
 from app.models.term import Term
 from app.models.laborStatusForm import LaborStatusForm
 from app.models.formHistory import FormHistory
+from app.models.activePosition import ActivePosition
 from app.models.notes import Notes
 from app.models.emailTracker import EmailTracker
 
@@ -514,6 +515,68 @@ departments = [
         ]
 Department.insert_many(departments).on_conflict_replace().execute()
 print(" * departments added")
+
+#############################
+# Active Positions
+#############################
+activePositions = [
+    {
+    "department":1,
+    "POSN_TITLE":"Student Programmer",
+    "POSN_CODE":"S61407",
+    "WLS":"1",
+    },
+    {
+    "department":1,
+    "POSN_TITLE":"Research Associate",
+    "POSN_CODE":"S61408",
+    "WLS":"5"
+    },
+    {
+    "department":2,
+    "POSN_TITLE":"Teaching Associate",
+    "POSN_CODE":"S61419",
+    "WLS":"3"
+    },
+    {
+    "department":2,
+    "POSN_TITLE":"Teaching Associate",
+    "POSN_CODE":"S61420",
+    "WLS":"5"
+    },
+    {
+    "department":1,
+    "POSN_TITLE":"TA",
+    "POSN_CODE":"S61421",
+    "WLS":"6"
+    },
+    {
+    "department":3,
+    "POSN_TITLE":"Teaching Associate",
+    "POSN_CODE":"S61427",
+    "WLS":"2"
+    },
+    {
+    "department":4,
+    "POSN_TITLE":"Teaching Associate",
+    "POSN_CODE":"S61430",
+    "WLS":"5"
+    },
+    {
+    "department":1,
+    "POSN_TITLE":"DUMMY POSITION",
+    "POSN_CODE":"S12345",
+    "WLS":"3"
+    },
+    {
+    "department":5,
+    "POSN_TITLE":"Labor Workers",
+    "POSN_CODE":"S61409",
+    "WLS":"1"
+    }
+]
+ActivePosition.insert_many(activePositions).on_conflict_replace().execute()
+print(" * activePositions added")
 
 #############################
 # Term
