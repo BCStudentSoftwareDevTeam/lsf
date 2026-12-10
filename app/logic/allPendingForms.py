@@ -107,7 +107,7 @@ def overrideOriginalStatusFormOnAdjustmentFormApproval(form, LSF):
 
     if form.adjustedForm.fieldAdjusted == "position":
         LSF.POSN_CODE = form.adjustedForm.newValue
-        position = ActivePosition.get_or_none(ActivePosition.POSN_CODE == fieldsChanged[fieldName]["newValue"])  
+        position = ActivePosition.get_or_none(ActivePosition.POSN_CODE == form.adjustedForm.newValue)
         LSF.POSN_TITLE = position.POSN_TITLE
         LSF.WLS = position.WLS
         LSF.save()
