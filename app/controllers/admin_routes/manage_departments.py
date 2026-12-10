@@ -17,7 +17,6 @@ from playhouse.shortcuts import model_to_dict
 # @login_required
 def manage_departments():
     """
-    Updates the Labor Status Forms database with any new departments in the Tracy database on page load.
     Returns the departments to be used in the HTML for the manage departments page.
     """
     try:
