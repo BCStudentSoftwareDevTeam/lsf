@@ -12,13 +12,11 @@ from app.models.department import *
 from flask import request, redirect
 from flask import jsonify
 from playhouse.shortcuts import model_to_dict
-from app.logic.tracy import Tracy
 
 @admin.route('/admin/manageDepartments', methods=['GET'])
 # @login_required
 def manage_departments():
     """
-    Updates the Labor Status Forms database with any new departments in the Tracy database on page load.
     Returns the departments to be used in the HTML for the manage departments page.
     """
     try:

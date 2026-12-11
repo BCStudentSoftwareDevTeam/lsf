@@ -3,7 +3,6 @@ from app.models.user import *
 from app.models.laborStatusForm import *
 from app.models.term import *
 from flask_bootstrap import bootstrap_find_resource
-from app.models.Tracy.studata import *
 from app import *
 from app.login_manager import *
 from app.config.loadConfig import load_config
