@@ -215,14 +215,7 @@ def releaseAndRehire():
         print("Error on release and rehire: ", e)
         return jsonify({"Success": False})
 
-@main_bp.route("/laborStatusForm/withdraw", methods=['POST'])
-def withdraw():
-    data = request.get_json()
-
-    withdrawnForm = LaborStatusForm.select().where((LaborStatusForm.studentSupervisee == data["B-number"]) & 
-                                           (LaborStatusForm.jobType == data["jobType"]) &
-                                           (LaborStatusForm.termCode == data["termCode"])).get()
-    withdrawnFormHistory = FormHistory.get(formID=withdrawnForm)
-    withdrawnFormHistory.delete_instance(recursive=True)
-
+@main_bp.route("/laborStatusForm/withdraw/<formID>", methods=['DELETE'])
+def withdraw(formID):
+    FormHistory.get(formID=formID).delete_instance(recursive=True)
     return jsonify({"Success": True})

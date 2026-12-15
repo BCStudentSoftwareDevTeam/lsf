@@ -395,7 +395,7 @@ function showAccessLevel(){ // Make Table labels appear
 
 // Action Button
 function showNotesModal(glyphicon){// pops up Note Modal when notes glyphicon is clicked
-  var rowParent = glyphicon.parentNode.parentNode;
+  var rowParent = $(withdrawButton).parents("tr");
   var table = document.getElementById("mytable").getElementsByTagName("tbody")[0];
   for (var i = 0, row; row = table.rows[i]; i++) {
     if (rowParent === table.rows[i]) {
@@ -415,16 +415,10 @@ function saveNotes(arrayIndex){ // saves notes written in textarea when save but
 
 function deleteRow(withdrawButton) {
   row = $(withdrawButton).parents("tr");
-  studentID = row.find(".studentName").attr("b-number");
-  jobType = row.find(".jobType").text();
-  termCode = row.find(".termName").attr("termCode");
-
+  formID = row.attr("formID");
   $.ajax({
-    method: "POST", 
-    url: "/laborStatusForm/withdraw",
-    dataType: "json",
-    contentType: "application/json",
-    data: JSON.stringify({"B-number": studentID, "jobType": jobType, "termCode": termCode}), 
+    method: "DELETE", 
+    url: `/laborStatusForm/withdraw/${formID}`,
     success: function(response){
       row.remove();
     }

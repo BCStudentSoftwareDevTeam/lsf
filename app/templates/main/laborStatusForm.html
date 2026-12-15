@@ -255,7 +255,7 @@
       </tr>
     </thead>
     {% for form in supervisorForms %}
-    <tr>
+    <tr formID="{{form.formID.laborStatusFormID}}">
       <td class="studentName" b-number="{{form.formID.studentSupervisee.ID}}">{{form.formID.studentName}}</td>
       <td class="positionCode">{{form.formID.POSN_CODE}} ({{form.formID.WLS}})</td>
       <td class="jobType">{{form.formID.jobType}}</td>
@@ -270,7 +270,7 @@
               <a role="menuitem" href="/alterLSF/{{form.formID.laborStatusFormID}}" class="btn btn-secondary">Edit</a>
             </li>
             <li role="presentation">
-              <a role="menuitem" onclick = "showNotesModal(this.parentNode.parentNode.parentNode)" class="btn btn-secondary">Add Notes</a>
+              <a role="menuitem" onclick = "showNotesModal(this)" class="btn btn-secondary">Add Notes</a>
             </li>
             {% if form.formID.studentConfirmation == None %} <!--if the student hasn't accepted or denied the status form yet-->
             <li role="presentation">
