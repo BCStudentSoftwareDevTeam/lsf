@@ -414,8 +414,21 @@ function saveNotes(arrayIndex){ // saves notes written in textarea when save but
 }
 
 function deleteRow(withdrawButton) {
-  var rowParent = withdrawButton.closest("tr");
-  $(withdrawButton).parents("tr").remove();
+  row = $(withdrawButton).parents("tr");
+  studentID = row.find(".studentName").attr("b-number");
+  jobType = row.find(".jobType").text();
+  termCode = row.find(".termName").attr("termCode");
+
+  $.ajax({
+    method: "POST", 
+    url: "/laborStatusForm/withdraw",
+    dataType: "json",
+    contentType: "application/json",
+    data: JSON.stringify({"B-number": studentID, "jobType": jobType, "termCode": termCode}), 
+    success: function(response){
+      row.remove();
+    }
+  });
   // TODO: A function for withdrawing a student needs to be added in the laborStatusForm.py file! 
 }
 

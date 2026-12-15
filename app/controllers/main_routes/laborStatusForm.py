@@ -38,7 +38,10 @@ def laborStatusForm(laborStatusKey = None):
             return redirect('/laborHistory/' + currentUser.student.ID)
 
     # Logged in
-    supervisorForms = ((FormHistory.select().where((FormHistory.historyType == "Labor Status Form") & (FormHistory.createdDate >= datetime.now() - timedelta(days=7)) & (FormHistory.formID.termCode.termState) & ((FormHistory.formID.supervisor == currentUser.supervisor) | (FormHistory.createdBy == currentUser)))
+    supervisorForms = ((FormHistory.select().where((FormHistory.historyType == "Labor Status Form") & 
+                                                   (FormHistory.createdDate >= datetime.now() - timedelta(days=7)) & 
+                                                   (FormHistory.formID.termCode.termState) & 
+                                                   ((FormHistory.formID.supervisor == currentUser.supervisor) | (FormHistory.createdBy == currentUser)))
                                             .join(LaborStatusForm)
                                             .join(Term)).distinct()).order_by(FormHistory.createdDate.desc())
     students = Tracy().getStudents()
@@ -211,3 +214,15 @@ def releaseAndRehire():
     except Exception as e:
         print("Error on release and rehire: ", e)
         return jsonify({"Success": False})
+
+@main_bp.route("/laborStatusForm/withdraw", methods=['POST'])
+def withdraw():
+    data = request.get_json()
+
+    withdrawnForm = LaborStatusForm.select().where((LaborStatusForm.studentSupervisee == data["B-number"]) & 
+                                           (LaborStatusForm.jobType == data["jobType"]) &
+                                           (LaborStatusForm.termCode == data["termCode"])).get()
+    withdrawnFormHistory = FormHistory.get(formID=withdrawnForm)
+    withdrawnFormHistory.delete_instance(recursive=True)
+
+    return jsonify({"Success": True})

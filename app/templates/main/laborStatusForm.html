@@ -256,12 +256,12 @@
     </thead>
     {% for form in supervisorForms %}
     <tr>
-      <td>{{form.formID.studentName}}</td>
-      <td>{{form.formID.POSN_CODE}} ({{form.formID.WLS}})</td>
-      <td>{{form.formID.jobType}}</td>
-      <td>{{form.formID.weeklyHours}}</td>
-      <td>{{form.formID.termCode.termName}}</td>
-      <td>{{form.formID.startDate.strftime("%m/%d/%y")}} – {{form.formID.endDate.strftime("%m/%d/%y")}}</td>
+      <td class="studentName" b-number="{{form.formID.studentSupervisee.ID}}">{{form.formID.studentName}}</td>
+      <td class="positionCode">{{form.formID.POSN_CODE}} ({{form.formID.WLS}})</td>
+      <td class="jobType">{{form.formID.jobType}}</td>
+      <td class="weeklyHours">{{form.formID.weeklyHours}}</td>
+      <td class="termName" termCode="{{form.formID.termCode}}">{{form.formID.termCode.termName}}</td>
+      <td class="contractDates">{{form.formID.startDate.strftime("%m/%d/%y")}} – {{form.formID.endDate.strftime("%m/%d/%y")}}</td>
       <td>
         <div class="dropdown">
           <button class="btn btn-primary dropdown-toggle" type="button" id="menu1" data-toggle="dropdown">Actions <span class="caret"></span></button>
