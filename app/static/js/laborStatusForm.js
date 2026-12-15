@@ -18,17 +18,11 @@ $(document).ready(function(){
     $("#selectedHoursPerWeek").val(value);
     fillHoursPerWeek("fillhours");
   }
-  console.log("CAN YOU HEAR ME?")
   var cookies = document.cookie;
   console.log(cookies);
   if (cookies.includes("lsfPreselected=")){
-      console.log("YES")
-      console.log(cookies)
-      console.log("I CAN")
       var cookieData = parseCookie(document.cookie)
-      console.log(cookieData)
       var presetData = (cookieData).split(",")
-      console.log(presetData)
       $("#selectedSupervisor").val(presetData[0])
       $("#selectedDepartment").val(presetData[1])
       checkCompliance($("#selectedDepartment"));
@@ -423,9 +417,9 @@ function deleteRow(withdrawButton) {
       row.remove();
     }
   });
-  // TODO: A function for withdrawing a student needs to be added in the laborStatusForm.py file! 
 }
 
+// Flash Messages
 function msgFlash(flash_message, status){
     if (status === "success") {
         category = "success";
