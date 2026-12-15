@@ -1,6 +1,6 @@
 from datetime import date
 
-from flask import g, request, redirect, jsonify, abort
+from flask import g, request, redirect, jsonify, abort, flash, url_for
 
 from app.controllers.admin_routes import *
 from app.login_manager import require_login
@@ -8,6 +8,7 @@ from app.login_manager import require_login
 from app.controllers.admin_routes import admin
 from app.controllers.errors_routes.handlers import *
 from app.logic.getPositions import *
+from app.logic.positionReview import savePositionDraft, approvePositionRevision, PositionReviewError
 from app.models.formHistory import FormHistory
 from app.models.positionHistory import PositionHistory
 from app.models.user import *
@@ -125,14 +126,28 @@ def allocationReview(org=None, account=None):
     return render_template('admin/allocationReview.html', department = dept, nextAY = nextAY)
 
 
+def _getLaborAdmin():
+    """
+    Returns the logged-in user if they are a labor admin, otherwise None.
+    Used by the position review routes, which are admin only.
+    """
+    currentUser = require_login()
+    if currentUser and currentUser.isLaborAdmin:
+        return currentUser
+    return None
+
+
 @admin.route('/admin/manageDepartments/<org>/<account>/positionreview', methods=['GET'])
 def positionreview(org=None, account=None):
+    if not _getLaborAdmin():
+        return render_template('errors/403.html'), 403
+
     try:
         dept = Department.get(Department.ORG == org, Department.ACCOUNT == account)
     except (NameError, DoesNotExist):
         abort(404)
 
-    positionsList = getToBeReviewedPosition(dept) 
+    positionsList = getToBeReviewedPosition(dept)
 
     return render_template('admin/positionreview.html',
                             positions = positionsList,
@@ -142,12 +157,14 @@ def positionreview(org=None, account=None):
 
 @admin.route('/admin/manageDepartments/<org>/<account>/positionreview/<poscode>', methods=['GET'])
 def individualpositions(org=None, account=None,poscode=None):
+    if not _getLaborAdmin():
+        return render_template('errors/403.html'), 403
+
     try:
         dept = Department.get(Department.ORG == org, Department.ACCOUNT == account)
-        pos = PositionHistory.get(PositionHistory.positionCode == poscode)
     except (NameError, DoesNotExist):
         abort(404)
-    
+
     previous_pos = getPosition(dept,poscode,status='Active')
     new_requested_position = getRequestedPosition(dept,poscode)
 
@@ -168,3 +185,73 @@ def individualpositions(org=None, account=None,poscode=None):
                             newPosSections = new_position_desc
 
     )
+
+
+def _loadPositionReview(org, account, poscode):
+    """
+    Shared setup for the save and approve routes. Returns
+    (dept, position, sections, None) on success, or
+    (None, None, None, (json response, status code)) on failure.
+    """
+    try:
+        dept = Department.get(Department.ORG == org, Department.ACCOUNT == account)
+    except DoesNotExist:
+        return None, None, None, (jsonify({"success": False, "message": "Department not found."}), 404)
+
+    position = getRequestedPosition(dept, poscode)
+    if not position:
+        return None, None, None, (jsonify({"success": False, "message": f"No revision of {poscode} is waiting for review."}), 404)
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, None, None, (jsonify({"success": False, "message": "Request body must be a JSON object."}), 400)
+    sections = data.get("sections", [])
+    if not isinstance(sections, list):
+        return None, None, None, (jsonify({"success": False, "message": "sections must be a list."}), 400)
+
+    return dept, position, sections, None
+
+
+@admin.route('/admin/manageDepartments/<org>/<account>/positionreview/<poscode>/save', methods=['POST'])
+def savePositionReview(org=None, account=None, poscode=None):
+    """
+    Saves the admin's edits to a requested position without approving it.
+    The position becomes Drafted and stays in the review list.
+    """
+    if not _getLaborAdmin():
+        return jsonify({"success": False, "message": "Only labor admins can review positions."}), 403
+
+    dept, position, sections, error = _loadPositionReview(org, account, poscode)
+    if error:
+        return error
+
+    try:
+        savePositionDraft(position, sections)
+    except PositionReviewError as e:
+        return jsonify({"success": False, "message": str(e)}), 400
+
+    return jsonify({"success": True, "message": f"Draft of {position.positionTitle} saved."})
+
+
+@admin.route('/admin/manageDepartments/<org>/<account>/positionreview/<poscode>/approve', methods=['POST'])
+def approvePositionReview(org=None, account=None, poscode=None):
+    """
+    Approves a requested position: the edits are saved, the old Active version
+    becomes Inactive and this revision becomes Active.
+    """
+    currentUser = _getLaborAdmin()
+    if not currentUser:
+        return jsonify({"success": False, "message": "Only labor admins can review positions."}), 403
+
+    dept, position, sections, error = _loadPositionReview(org, account, poscode)
+    if error:
+        return error
+
+    try:
+        approvePositionRevision(dept, position, sections, currentUser)
+    except PositionReviewError as e:
+        return jsonify({"success": False, "message": str(e)}), 400
+
+    flash(f"{position.positionTitle} ({position.positionCode}) has been approved.", "success")
+    return jsonify({"success": True,
+                    "redirect": url_for('admin.positionreview', org=org, account=account)})

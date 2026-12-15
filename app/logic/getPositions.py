@@ -74,9 +74,13 @@ def getToBeReviewedPosition(dept):
     
     """
     This query first checks with the position history table and creates a copy
-    filtres out the ones that have active position
+    filters out the ones that have active position
 
-    the second query checks the oens that have requested on and also the position code existes in has active that way we filter out the ones that have active position and now are requeted fro revision.
+    the second query checks the ones that have requested on and also the position code existes in has active that way we filter out the ones that have active position and now are requeted fro revision.
+
+    Drafted rows are included too: a Drafted row is a revision the admin has
+    saved edits on but not approved yet, so it still needs review.
+    Newest revisions come first.
     """
 
     ActiveRow = PositionHistory.alias()
@@ -84,23 +88,23 @@ def getToBeReviewedPosition(dept):
     has_active = (ActiveRow
                 .select()
                 .where((ActiveRow.positionCode == PositionHistory.positionCode) &
+                        (ActiveRow.department == PositionHistory.department) &
                         (ActiveRow.status == "Active")))
 
     requested = (PositionHistory
                 .select()
                 .where((PositionHistory.department == dept) &
-                        (PositionHistory.status == "Requested") &
-                        fn.EXISTS(has_active)))
-    
+                        (PositionHistory.status.in_(["Requested", "Drafted"])) &
+                        fn.EXISTS(has_active))
+                .order_by(PositionHistory.revisionDate.desc()))
+
 
     return requested
 
 
 def getRequestedPosition(dept,poscode):
 
-    positionToBeReviewd = getToBeReviewedPosition(dept).select().where(PositionHistory.positionCode == poscode).first()
+    positionToBeReviewd = getToBeReviewedPosition(dept).where(PositionHistory.positionCode == poscode).first()
     
     return positionToBeReviewd
 
-
-# so  for next time remember thism, the data for preivou position and new position is the same and previous is takign from requested for some reason figure that out and get the description.

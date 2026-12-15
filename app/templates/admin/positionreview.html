@@ -18,6 +18,9 @@
           Position
         </th>
         <th>
+          Status
+        </th>
+        <th>
           Revision date
         </th>
          <th>
@@ -29,6 +32,13 @@
       {% for position in positions %}
       <tr>
         <td>{{position.positionTitle}} <small class="text-muted">({{ position.positionCode }})</small></td>
+        <td>
+          {% if position.status == "Drafted" %}
+            <span>Drafted</span>
+          {% else %}
+            <span>Requested</span>
+          {% endif %}
+        </td>
         <td>{{position.revisionDate}}</td>
         <td><a href="positionreview/{{position.positionCode}}" class="btn btn-primary">Review</a></td>
       </tr>

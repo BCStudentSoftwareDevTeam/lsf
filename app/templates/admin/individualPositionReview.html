@@ -11,14 +11,19 @@
 
 <h3>
   Revision of {{newRequestedPos.positionTitle}} position
+  {% if newRequestedPos.status == "Drafted" %}
+    <span class="label label-warning" title="Saved but not approved yet">Drafted</span>
+  {% endif %}
 </h3>
+
+<div id="reviewMessage"></div>
 
 <div class="positions p-10">
   <div class="old_position">
     <h1>Previous Position Description</h1>
     <h3>Title: {{prePosition.positionTitle}}</h3>
     <h3>WLS Level (1-6): {{prePosition.wls}}</h3>
-    <h3>Position Code: {{prePosition.positionCode}}</h3>
+    <h3>Position Code: <span class="text-muted">{{prePosition.positionCode}}</span></h3>
 
     <h3>Description:</h3>
     <section class="position-description ">
@@ -44,16 +49,58 @@
           {%- if newPosSections  %}
             {%- for section in newPosSections  %}
               <div class="section-title">{{ section.sectionTitle |safe }}</div>
-              <div id="editor_{{section.order}}" class="description-content editor">{{ section.sectionContent |safe }}</div>
+              <div id="editor_{{section.id}}" class="description-content editor" data-section-id="{{section.id}}">{{ section.sectionContent |safe }}</div>
             {%- endfor %}
           {%- else %}
             <p class="text-muted">No description available.</p>
           {%- endif %}
         </section>
-        <div class="pt-3">
-          <button class="btn btn-primary">save</button>
-          <button class="btn btn-primary">Approve</button>
+        <div class="pt-3" id="reviewActions"
+             data-save-url="{{ url_for('admin.savePositionReview', org=department.ORG, account=department.ACCOUNT, poscode=newRequestedPos.positionCode) }}"
+             data-approve-url="{{ url_for('admin.approvePositionReview', org=department.ORG, account=department.ACCOUNT, poscode=newRequestedPos.positionCode) }}">
+          <button type="button" class="btn btn-primary" id="savePositionBtn">Save</button>
+          <button type="button" class="btn btn-success" id="approvePositionBtn" data-toggle="modal" data-target="#approveModal">Approve</button>
         </div>
       </div>
     </div>
+
+<!-- Approve confirmation -->
+<div class="modal fade" id="approveModal" tabindex="-1" role="dialog" aria-labelledby="approveModalLabel">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title" id="approveModalLabel">Approve {{newRequestedPos.positionTitle}}?</h4>
+      </div>
+      <div class="modal-body">
+        <p>This will make the new description the active one for {{newRequestedPos.positionCode}}. The current active description will be marked inactive.</p>
+        <p>Any unsaved edits on this page will be included.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-success" id="confirmApproveBtn">Approve</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Unsaved changes warning, shown when leaving through a link on the page -->
+<div class="modal fade" id="unsavedModal" tabindex="-1" role="dialog" aria-labelledby="unsavedModalLabel">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        <h4 class="modal-title" id="unsavedModalLabel">You have unsaved changes</h4>
+      </div>
+      <div class="modal-body">
+        <p>Do you want to save your edits as a draft before leaving?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Stay</button>
+        <button type="button" class="btn btn-danger" id="leaveWithoutSavingBtn">Leave without saving</button>
+        <button type="button" class="btn btn-primary" id="saveAndLeaveBtn">Save draft &amp; leave</button>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
