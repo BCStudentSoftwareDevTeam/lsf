@@ -272,9 +272,11 @@
             <li role="presentation">
               <a role="menuitem" onclick = "showNotesModal(this.parentNode.parentNode.parentNode)" class="btn btn-secondary">Add Notes</a>
             </li>
+            {% if form.formID.studentConfirmation == None %} <!--if the student hasn't accepted or denied the status form yet-->
             <li role="presentation">
               <a role="menuitem" onclick= "deleteRow(this)" class="btn btn-secondary">Withdraw</a>
             </li>
+            {% endif %}
           </ul>
         </div>
       </td>
