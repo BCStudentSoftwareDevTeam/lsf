@@ -248,9 +248,9 @@
         <th id ='studentName'>Student </th>
         <th id = "positionTable">Position (WLS) </th>
         <th id = "jobTable">Job Type </th>
-        <th id = "hoursTable">Hours</th>
         <th id = "term">Term</th>
         <th id = "datesTable">Contract Dates</th>
+        <th id = "status">Status</th>
         <th id = "notes" data-orderable="false"></th>
       </tr>
     </thead>
@@ -258,10 +258,10 @@
     <tr formID="{{form.formID.laborStatusFormID}}">
       <td class="studentName" b-number="{{form.formID.studentSupervisee.ID}}">{{form.formID.studentName}}</td>
       <td class="positionCode">{{form.formID.POSN_CODE}} ({{form.formID.WLS}})</td>
-      <td class="jobType">{{form.formID.jobType}}</td>
-      <td class="weeklyHours">{{form.formID.weeklyHours}}</td>
+      <td class="jobType">{{form.formID.jobType}} <br> ({{form.formID.weeklyHours}} hours)</td>
       <td class="termName" termCode="{{form.formID.termCode}}">{{form.formID.termCode.termName}}</td>
       <td class="contractDates">{{form.formID.startDate.strftime("%m/%d/%y")}} – {{form.formID.endDate.strftime("%m/%d/%y")}}</td>
+      <td class="status">{%if form.formID.studentConfirmation == True %} Accepted {%elif form.formID.studentConfirmation == False %} Denied {%else%} Pending {%endif%}</td>
       <td>
         <div class="dropdown">
           <button class="btn btn-primary dropdown-toggle" type="button" id="menu1" data-toggle="dropdown">Actions <span class="caret"></span></button>
@@ -270,7 +270,7 @@
               <a role="menuitem" href="/alterLSF/{{form.formID.laborStatusFormID}}" class="btn btn-secondary">Edit</a>
             </li>
             <li role="presentation">
-              <a role="menuitem" onclick = "showNotesModal(this)" class="btn btn-secondary">Add Notes</a>
+              <a role="menuitem" onclick = "showNotesModal()" class="btn btn-secondary">Add Notes</a>
             </li>
             {% if form.formID.studentConfirmation == None %} <!--if the student hasn't accepted or denied the status form yet-->
             <li role="presentation">
