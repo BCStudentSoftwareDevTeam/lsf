@@ -388,26 +388,34 @@ function showAccessLevel(){ // Make Table labels appear
 }
 
 // Action Button
-function showNotesModal(glyphicon){// pops up Note Modal when notes glyphicon is clicked
-  var rowParent = $(withdrawButton).parents("tr");
-  var table = document.getElementById("mytable").getElementsByTagName("tbody")[0];
-  for (var i = 0, row; row = table.rows[i]; i++) {
-    if (rowParent === table.rows[i]) {
-      $("#modal_text").val(globalArrayOfStudents[i].stuNotes);
-      $("#saveButton").attr("onclick","saveNotes(\"" + i +"\")");
-      break;
-    }
-  }
+function showNotesModal(addNotesButton){
+  row = $(addNotesButton).parents("tr");
+
+  formID = row.attr("formID");
+  $("#noteModal").attr("formID", formID);
+
   $("#noteModal").modal("show");
 }
 
-function saveNotes(arrayIndex){ // saves notes written in textarea when save button of modal is clicked
-  if($("#modal_text").val() != ""){
-    globalArrayOfStudents[arrayIndex].stuNotes = $("#modal_text").val();
+function saveNotes(){ // saves notes written in textarea when the Save button is clicked
+  text = $("#modal_text").val();
+  formID = $("#noteModal").attr("formID");
+  console.log(text);
+  if(text != ""){
+    $.ajax({
+      method: "POST", 
+      url: "/laborStatusForm/addNote",
+      dataType: "json",
+      data: `note: ${text}, formID: ${formID}`,
+      contentType: "application/json",
+      success: function(response) {
+        msgFlash("A note was successfully added!", "success");
+      } 
+    });
   }
 }
 
-function deleteRow(withdrawButton) {
+function deleteRow(withdrawButton) { // withdraws a student and deletes the row with their data
   row = $(withdrawButton).parents("tr");
   formID = row.attr("formID");
   $.ajax({

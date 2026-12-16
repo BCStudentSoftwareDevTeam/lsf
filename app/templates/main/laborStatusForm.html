@@ -270,7 +270,7 @@
               <a role="menuitem" href="/alterLSF/{{form.formID.laborStatusFormID}}" class="btn btn-secondary">Edit</a>
             </li>
             <li role="presentation">
-              <a role="menuitem" onclick = "showNotesModal()" class="btn btn-secondary">Add Notes</a>
+              <a role="menuitem" onclick = "showNotesModal(this)" class="btn btn-secondary">Add Notes</a>
             </li>
             {% if form.formID.studentConfirmation == None %} <!--if the student hasn't accepted or denied the status form yet-->
             <li role="presentation">

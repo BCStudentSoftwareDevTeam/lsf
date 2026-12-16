@@ -9,6 +9,7 @@ from app.models.laborStatusForm import *
 from app.models.overloadForm import *
 from app.models.formHistory import *
 from app.models.historyType import *
+from app.models.notes import *
 from app.models.term import *
 from app.models.student import Student
 from app.models.department import *
@@ -218,4 +219,14 @@ def releaseAndRehire():
 @main_bp.route("/laborStatusForm/withdraw/<formID>", methods=['DELETE'])
 def withdraw(formID):
     FormHistory.get(formID=formID).delete_instance(recursive=True)
+    return jsonify({"Success": True})
+
+@main_bp.route("/laborStatusForm/addNote", methods=['POST'])
+def addNote():
+    currentUser = require_login()
+    noteContent = request.form.get("note")
+    formID = request.form.get("formID")
+
+    Notes.create(formID=formID, createdBy=currentUser, notesContents=noteContent, noteType="Labor Note", date=datetime.today())
+
     return jsonify({"Success": True})
