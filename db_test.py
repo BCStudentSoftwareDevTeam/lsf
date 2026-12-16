@@ -3,7 +3,7 @@ import pyodbc
 details = {
     "user": "ute_limited",
     "password": "REPLACE",
-    "server": "timemachine1sql.berea.edu",
+    "server": "BC-Tracy-SQL.ad.berea.edu",
     "db": "UTE"
 }
 
