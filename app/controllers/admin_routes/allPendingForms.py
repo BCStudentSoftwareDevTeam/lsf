@@ -317,9 +317,24 @@ def finalUpdateStatus(raw_status):
         print("Unknown status: ", raw_status)
         return jsonify({"success": False})
 
-    flash("Forms have been successfully updated.", "success")
     form_ids = eval(request.data.decode("utf-8"))
-    return saveStatus(new_status, form_ids, currentUser)
+    try:
+        response = make_response( # Used to normalize the response from saveStatus to a Flask response object
+            saveStatus(new_status, form_ids, currentUser)
+        )
+        success = response.get_json().get("success")
+
+    except Exception as e:
+        print("Error updating form status:", e)
+        # Error is handled in the frontend by sending a 500 and having frontend catch it
+        return jsonify({"success": False}), 500
+
+    if success:
+        flash("Forms have been successfully updated.", "success")
+    # Errors are displayed directly in the modal to preserve user input. So we don't flash an error message here.
+
+    return response
+
 
 @admin.route('/admin/getNotes/<formid>', methods=['GET'])
 def getNotes(formid):
