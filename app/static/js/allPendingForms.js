@@ -38,7 +38,7 @@ $(document).ready(function() {
   });
 
 
-// CHECK ALL CHECKBOX ON APPROVE BUTTON
+  // CHECK ALL CHECKBOX ON APPROVE BUTTON
   $('#checkAll').change(function(){
     $(".approveCheckbox").prop('checked', $(this).prop("checked"));
   });
@@ -55,6 +55,10 @@ $(document).ready(function() {
     }
   });
 
+  // Reset the denial modal when it is closed
+  $("#denyModal").on("hidden.bs.modal", function () {
+    $("#denialError").hide().text("");
+  });
 
 });
 
@@ -154,43 +158,52 @@ function finalApproval() { //this method changes the status of the lsf from pend
 }
 
 
-var laborDenialInfo = []; //this arrary is for insertDenial() and finalDenial() methods
+var laborDenialInfo = []; // Stores the form history ID and denial reason
 //This method calls AJAX from checkforms methods in the controller
-function insertDenial(val) {
-  laborDenialInfo.push(val);
-  var data = JSON.stringify(laborDenialInfo);
+function fetchDenialDetails(formHistoryID) {
+  laborDenialInfo.push(formHistoryID);
+
   $.ajax({
     type: "POST",
     url: "/admin/checkedForms",
-    datatype: "json",
-    data: data,
-    contentType: 'application/json',
+    dataType: "json",
+    data: JSON.stringify(laborDenialInfo),
+    contentType: "application/json",
     success: function(response) {
+      // Get the response data and populate the denial modal with it
       if (response) {
-        var labor_denial_detials = response;
-        finalDenial_data(labor_denial_detials);
+        populateDenialModal(response);
       }
+    },
+    error: function(xhr) {
+      console.error("Failed to fetch denial details:", xhr);
     }
   });
 }
 
+function populateDenialModal(details) {
+  const tbody = $("#denialPendingFormsBody");
 
-// this method inserts data to the table of denial popup modal
-function finalDenial_data(returned_details) {
-  for (var i = 0; i < returned_details.length; i++) {
-    var student = returned_details[i][0];
-    var department = returned_details[i][1]
-    var position = returned_details[i][2];
-    var r_hour = returned_details[i][3];
-    var c_Hours = returned_details[i][4];
-    var supervisor = returned_details[i][5];
-    var hours = " ";
-    if (r_hour.length == 4) {
-      hours = c_Hours;
-    } else {
-      hours = r_hour;
+  tbody.empty();
+
+  for (const row of details) {
+    const [student, department, position, requestedHours,
+           currentHours, supervisor] = row;
+
+    const hours = requestedHours.length === 4
+      ? currentHours
+      : requestedHours;
+
+    const tableRow = $("<tr>");
+
+    // Create the table cells and append them to the row
+    for (const value of [
+      student, department, position, supervisor, hours
+    ]) {
+      tableRow.append($("<td>").text(value));
     }
-    $('#denialPendingFormsBody').append('<tr><td>' + student + '</td><td>' + department + '</td><td>' + position + '</td><td> ' + supervisor + '</td> <td> ' + hours + '</td></tr>'); //populate the denial modal for all pending forms
+    // Append the row to the table body
+    tbody.append(tableRow);
   }
 }
 
@@ -221,16 +234,22 @@ function finalDenial() { // this mehod is AJAX call for the finalDenial method i
     success: function(response) {
       if (response) {
         if (response.success) {
-          // Try and catch is used here to prevent General Search page from reloading the entire the page.
           try {
             runformSearchQuery();
             $('.denialModal').modal('hide');
           }
           catch(e){
+            console.error("Error occurred while hiding the denial modal:", e);
             location.reload(true);
           }
         }
       }
+    },
+    error: function(xhr, textStatus, errorThrown) { 
+      const message = xhr.responseJSON?.message
+          || "An unexpected error occurred. Please try again.";
+      console.error("Failed to fetch denial details:", xhr.status);
+      $("#denialError").text(message).show();
     }
   });
 }

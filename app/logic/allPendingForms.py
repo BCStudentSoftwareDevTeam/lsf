@@ -1,6 +1,7 @@
 import json
 from datetime import date
 from flask import jsonify
+from app.models import mainDB
 from app.models.formHistory import FormHistory
 from app.models.status import Status
 from app.logic.banner import Banner
@@ -14,6 +15,11 @@ from app.logic.tracy import Tracy
 from app.models.overloadForm import OverloadForm
 from app.models.notes import Notes
 from app.login_manager import DoesNotExist, render_template
+
+
+class EmailSendingError(Exception):
+    pass
+
 
 
 def saveStatus(new_status, formHistoryIds, currentUser):
@@ -53,34 +59,53 @@ def saveStatus(new_status, formHistoryIds, currentUser):
                 conn = Banner()
                 save_status = conn.insert(formHistory)
 
-            # if we are able to save
+            # if we were able to save
+            # If we were able to save
             if save_status:
+                with mainDB.atomic():
+                    if new_status == 'Denied by Admin':
+                        formHistory.rejectReason = denyReason
 
-                if new_status == 'Denied by Admin':
-                    formHistory.rejectReason = denyReason
-                formHistory.save()
+                    formHistory.save()
 
-                # Send necessary emails from the status change
-                email = emailHandler(formHistory.formHistoryID)
-                if new_status == "Denied by Admin" and formType == "Labor Status Form":
-                    email.laborStatusFormRejected()
-                if new_status == "Approved" and formType == "Labor Status Form":
-                    email.laborStatusFormApproved()
-                if new_status == "Approved" and formType == "Labor Adjustment Form":
-                    # This function is triggered whenever an adjustment form is approved.
-                    # The following function overrides the original data in lsf with the new data from adjustment form.
-                    LSF = LaborStatusForm.get_by_id(formHistory.formID)
-                    overrideOriginalStatusFormOnAdjustmentFormApproval(formHistory, LSF)
+                    # Send necessary emails from the status change
+                    if formType == "Labor Status Form" and new_status in ("Denied by Admin", "Approved"):
+                        try:
+                            email = emailHandler(formHistory.formHistoryID)
+
+                            if new_status == "Denied by Admin":
+                                email.laborStatusFormRejected()
+                            elif new_status == "Approved":
+                                email.laborStatusFormApproved()
+
+                        except Exception as e:
+                            raise EmailSendingError(
+                                "Failed to send notification email"
+                            ) from e
+
+                    # Apply approved adjustments to the original labor status form
+                    if new_status == "Approved" and formType == "Labor Adjustment Form":
+                        LSF = LaborStatusForm.get_by_id(formHistory.formID)
+                        overrideOriginalStatusFormOnAdjustmentFormApproval(formHistory, LSF)
 
             else:
-                print("Unable to update form status for formHistoryID {}.".format(id))
-                return jsonify({"success": False}), 500
+                raise Exception(f"Unable to update form status for formHistoryID {formHistoryID}.")
+            
+    except EmailSendingError as e:
+        print("Email error:", e)
+        return jsonify({
+            "success": False,
+            "message": "The notification email could not be sent. The form status remains unchanged. Please try again or contact support if the issue persists."
+        }), 500
 
     except Exception as e:
         print("Error preparing form for status update:", e)
-        return jsonify({"success": False}), 500
+        return jsonify({
+            "success": False,
+            "message": "Failed to update form status."
+        }), 500
 
-    return jsonify({"success": True})
+    return jsonify({"success": True}), 200
 
 def overrideOriginalStatusFormOnAdjustmentFormApproval(form, LSF):
     """
