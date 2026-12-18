@@ -1,6 +1,5 @@
 from flask_login import login_required
 from flask_mail import Mail, Message
-from datetime import datetime
 from app.controllers.main_routes import *
 from app.login_manager import require_login
 from app.models.user import *
@@ -41,7 +40,7 @@ def laborStatusForm(laborStatusKey = None):
 
     # Logged in
     supervisorForms = ((FormHistory.select().where((FormHistory.historyType == "Labor Status Form") & 
-                                                   (FormHistory.createdDate >= datetime.now() - timedelta(days=7)) & 
+                                                   (FormHistory.createdDate >= datetime.now() - timedelta(days=7)) &  # checks if the form was created over the last 7 days 
                                                    (FormHistory.formID.termCode.termState) & 
                                                    ((FormHistory.formID.supervisor == currentUser.supervisor) | (FormHistory.createdBy == currentUser)))
                                             .join(LaborStatusForm)
@@ -219,11 +218,13 @@ def releaseAndRehire():
 
 @main_bp.route("/laborStatusForm/withdraw/<formID>", methods=['DELETE'])
 def withdraw(formID):
+    """Deletes a status form (this function is only intended for forms that are not approved/denied yet)"""
     FormHistory.get(formID=formID).delete_instance(recursive=True)
     return jsonify({"Success": True})
 
 @main_bp.route("/laborStatusForm/addNote", methods=['POST'])
 def addNote():
+    """Adds a supervisor note for a specific status form"""
     currentUser = require_login()
     data = request.get_json()
     Notes.create(formID=data["formID"], createdBy=currentUser, notesContents=data["note"], noteType="Supervisor Note", date=datetime.today())

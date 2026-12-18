@@ -74,10 +74,8 @@ $("#jobType").change(function(){ // Pops up a modal for Seconday Postion
       }
   });
 
-  function parseCookie(str){
-    console.log(str)
-    var pageCookies = str.split(";")
-    console.log(pageCookies)
+  function parseCookie(str){ // parses cookies used for the status form
+    var pageCookies = str.split(";");
     let desiredString;
     for (let i = 0; i < pageCookies.length; i++) {
       if (pageCookies[i].includes("lsfPreselected=")) {
@@ -85,10 +83,11 @@ $("#jobType").change(function(){ // Pops up a modal for Seconday Postion
         break;
         }
       }
-    console.log(desiredString);
-    lsfData = desiredString.split("=")
-    // '{"termCode":"202100","departmentID":"70","supervis…","formStatus":[],"formType":[],"evaluations":[]}']
-    return lsfData[1];
+    data = (desiredString.split("="))[1];
+    console.log(data);
+    // the data variable is an array, and its elements are in the following order:
+    // [<supervisor's b-number>, <department ID>, <term code>, <work college position code>, <job type>, <hours per week>]
+    return data;
     };
 
 function checkIfFreshman() {
@@ -346,7 +345,6 @@ function checkCompliance(obj) {
         url: url,
         dataType: "json",
         success: function (response){
-          console.log(response);
           if(response.Department["Department Compliance"] == false){
             $("#warningModal").modal("show");
             $("#warningModalTitle").html("Warning");
@@ -415,6 +413,8 @@ function saveNotes(){ // saves notes written in textarea when the Save button is
         msgFlash("Unable to add a note due to a server or network error.", "fail");
       }
     });
+  } else {
+    msgFlash("An empty note cannot be saved.", "fail")
   }
 }
 
