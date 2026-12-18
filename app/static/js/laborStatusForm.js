@@ -25,14 +25,18 @@ $(document).ready(function(){
       $("#selectedSupervisor").val(presetData[0]);
       $("#selectedDepartment").val(presetData[1]);
       checkCompliance($("#selectedDepartment"));
-      getDepartment($("#selectedDepartment"));
-      $("#selectedTerm").val(presetData[2]);
-      preFilledDate($("#selectedTerm"));
-      $('#position').val(presetData[3]).prop('selected', true);
-      $('select[name=position]').change();
-      $("#jobType").val(presetData[4]);
-      fillHoursPerWeek();
-      $("#selectedHoursPerWeek").val(presetData[5]);
+      getDepartment($("#selectedDepartment")).then(
+        function() {
+          $("#selectedTerm").val(presetData[2]);
+          preFilledDate($("#selectedTerm"));
+          $('#position').val(presetData[3]);
+          $("#jobType").val(presetData[4]);
+          fillHoursPerWeek(presetData[5]);
+          $("#selectedHoursPerWeek").selectpicker("refresh");
+          $("#selectedHoursPerWeek").val(presetData[5]);
+          
+        }
+      );
   }
 });
 
@@ -82,10 +86,11 @@ $("#jobType").change(function(){ // Pops up a modal for Seconday Postion
         break;
         }
       }
+    
     data = (desiredString.split("="))[1];
-    console.log(data);
     // the data variable is an array, and its elements are in the following order:
     // [<supervisor's b-number>, <department ID>, <term code>, <work college position code>, <job type>, <hours per week>]
+    
     return data;
     };
 
@@ -234,17 +239,16 @@ function updateDate(obj) { // updates max and min dates of the datepickers as th
 }
 
 function getDepartment(object, stopSelectRefresh="") { // get department from select picker
-   var departmentOrg = $(object).val();
-   var departmentAcct = $(object).find('option:selected').attr('value-account');
-   var url = "/laborstatusform/getPositions/" + departmentOrg + "/" + departmentAcct;
-       $.ajax({
-         url: url,
-         dataType: "json",
-         success: function (response){
-
-           fillPositions(response, stopSelectRefresh);
-          }
-        });
+    var departmentOrg = $(object).val();
+    var departmentAcct = $(object).find('option:selected').attr('value-account');
+    var url = "/laborstatusform/getPositions/" + departmentOrg + "/" + departmentAcct;
+    return $.ajax({
+      url: url,
+      dataType: "json",
+      success: function (response){
+        fillPositions(response, stopSelectRefresh);
+      }
+    });
   }
 
  function fillPositions(response, stopSelectRefresh="") { // prefill Position select picker with the positions of the selected department
