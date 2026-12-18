@@ -121,3 +121,8 @@ selectpicker, label {
 .datePicker {
   pointer-events:initial !important;
 }
+
+.dt-search label {
+  margin-bottom: -25px;
+  margin-left: -60px;
+}

@@ -9,6 +9,7 @@ from app.models.laborStatusForm import *
 from app.models.overloadForm import *
 from app.models.formHistory import *
 from app.models.historyType import *
+from app.models.notes import *
 from app.models.term import *
 from app.models.student import Student
 from app.models.department import *
@@ -25,7 +26,7 @@ from app.logic.allPendingForms import saveStatus
 from app.logic.statusFormFunctions import *
 
 
-@main_bp.route('/laborstatusform', methods=['GET'])
+@main_bp.route('/laborstatusform', methods=['GET', 'POST'])
 @main_bp.route('/laborstatusform/<laborStatusKey>', methods=['GET'])
 def laborStatusForm(laborStatusKey = None):
     """ Render labor Status Form, and pre-populate LaborStatusForm page with the correct information when redirected from Labor History."""
@@ -38,6 +39,12 @@ def laborStatusForm(laborStatusKey = None):
             return redirect('/laborHistory/' + currentUser.student.ID)
 
     # Logged in
+    supervisorForms = ((FormHistory.select().where((FormHistory.historyType == "Labor Status Form") & 
+                                                   (FormHistory.createdDate >= datetime.now() - timedelta(days=7)) &  # checks if the form was created over the last 7 days 
+                                                   (FormHistory.formID.termCode.termState) & 
+                                                   ((FormHistory.formID.supervisor == currentUser.supervisor) | (FormHistory.createdBy == currentUser)))
+                                            .join(LaborStatusForm)
+                                            .join(Term)).distinct()).order_by(FormHistory.createdDate.desc())
     students = Tracy().getStudents()
     terms = Term.select().where(Term.termState == "open") # changed to term state, open, closed, inactive
     staffs = Tracy().getSupervisors()
@@ -61,6 +68,7 @@ def laborStatusForm(laborStatusKey = None):
                             forms = forms,
                             students = students,
                             terms = terms,
+                            supervisorForms = supervisorForms,
                             staffs = staffs,
                             departments = departments)
 
@@ -142,7 +150,7 @@ def checkForPrimaryOrSecondLSFBreak(termCode, student, isOneLSF=None):
 @main_bp.route("/laborstatusform/getcompliance/<department>", methods=["GET"])
 def checkCompliance(department):
     """ Gets the compliance status of a department. """
-    depts = Department.select().where(Department.ORG == department, Department.isActive == True)
+    depts = Department.select().where(Department.ORG == department)
     deptDict = {}
     for dept in depts:
         deptDict['Department'] = {'Department Compliance': dept.departmentCompliance}
@@ -207,3 +215,17 @@ def releaseAndRehire():
     except Exception as e:
         print("Error on release and rehire: ", e)
         return jsonify({"Success": False})
+
+@main_bp.route("/laborStatusForm/withdraw/<formID>", methods=['DELETE'])
+def withdraw(formID):
+    """Deletes a status form (this function is only intended for forms that are not approved/denied yet)"""
+    FormHistory.get(formID=formID).delete_instance(recursive=True)
+    return jsonify({"Success": True})
+
+@main_bp.route("/laborStatusForm/addNote", methods=['POST'])
+def addNote():
+    """Adds a supervisor note for a specific status form"""
+    currentUser = require_login()
+    data = request.get_json()
+    Notes.create(formID=data["formID"], createdBy=currentUser, notesContents=data["note"], noteType="Supervisor Note", date=datetime.today())
+    return jsonify({"Success": True})
