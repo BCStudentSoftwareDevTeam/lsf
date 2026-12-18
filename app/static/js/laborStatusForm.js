@@ -400,17 +400,20 @@ function showNotesModal(addNotesButton){
 function saveNotes(){ // saves notes written in textarea when the Save button is clicked
   text = $("#modal_text").val();
   formID = $("#noteModal").attr("formID");
-  console.log(text);
   if(text != ""){
     $.ajax({
       method: "POST", 
       url: "/laborStatusForm/addNote",
       dataType: "json",
-      data: `note: ${text}, formID: ${formID}`,
+      data: JSON.stringify({note: text, formID: formID}),
       contentType: "application/json",
       success: function(response) {
         msgFlash("A note was successfully added!", "success");
-      } 
+      },
+      error: function(errorType, text, error) {
+        console.log(errorType, text, error);
+        msgFlash("Unable to add a note due to a server or network error.", "fail");
+      }
     });
   }
 }

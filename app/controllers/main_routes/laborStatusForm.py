@@ -1,5 +1,6 @@
 from flask_login import login_required
 from flask_mail import Mail, Message
+from datetime import datetime
 from app.controllers.main_routes import *
 from app.login_manager import require_login
 from app.models.user import *
@@ -224,9 +225,6 @@ def withdraw(formID):
 @main_bp.route("/laborStatusForm/addNote", methods=['POST'])
 def addNote():
     currentUser = require_login()
-    noteContent = request.form.get("note")
-    formID = request.form.get("formID")
-
-    Notes.create(formID=formID, createdBy=currentUser, notesContents=noteContent, noteType="Labor Note", date=datetime.today())
-
+    data = request.get_json()
+    Notes.create(formID=data["formID"], createdBy=currentUser, notesContents=data["note"], noteType="Supervisor Note", date=datetime.today())
     return jsonify({"Success": True})
