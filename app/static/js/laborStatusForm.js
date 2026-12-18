@@ -19,21 +19,20 @@ $(document).ready(function(){
     fillHoursPerWeek("fillhours");
   }
   var cookies = document.cookie;
-  console.log(cookies);
   if (cookies.includes("lsfPreselected=")){
-      var cookieData = parseCookie(document.cookie)
-      var presetData = (cookieData).split(",")
-      $("#selectedSupervisor").val(presetData[0])
-      $("#selectedDepartment").val(presetData[1])
+      var cookieData = parseCookie(document.cookie);
+      var presetData = (cookieData).split(",");
+      $("#selectedSupervisor").val(presetData[0]);
+      $("#selectedDepartment").val(presetData[1]);
       checkCompliance($("#selectedDepartment"));
       getDepartment($("#selectedDepartment"));
-      $("#selectedTerm").val(presetData[2])
-      preFilledDate($("#selectedTerm"))
+      $("#selectedTerm").val(presetData[2]);
+      preFilledDate($("#selectedTerm"));
       $('#position').val(presetData[3]).prop('selected', true);
-      $('select[name=position]').change()
-      $("#jobType").val(presetData[4])
-      fillHoursPerWeek()
-      $("#selectedHoursPerWeek").val(presetData[5])
+      $('select[name=position]').change();
+      $("#jobType").val(presetData[4]);
+      fillHoursPerWeek();
+      $("#selectedHoursPerWeek").val(presetData[5]);
   }
 });
 
