@@ -1,8 +1,10 @@
+
 $(function () {
     const form = $("#positionImportForm");
     const result = $("#importResult");
     const buttons = $("#importSelectedButton, #importAllButton");
-
+    
+    $('#boxModal').modal("show")
     let importing = false;
 
     function showError(message) {

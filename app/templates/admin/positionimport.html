@@ -12,93 +12,22 @@
 <div class="text-center">
     <h2>
         Import Position Descriptions
-        <span
-            class="glyphicon glyphicon-bookmark"
-            data-toggle="tooltip"
-            data-tooltip="true"
-            title="Import position descriptions from Box using optional department, WLS, and revision year filters."
-            data-placement="right"
-        ></span>
+        <span class="glyphicon glyphicon-bookmark" data-toggle="tooltip" data-tooltip="true" data-placement="right"></span>
     </h2>
-
     <p>
-        Existing records with the same position code, revision date,
-        and status will be skipped.
+        Existing records with the same position code, revision date,and status will be skipped.
     </p>
 </div>
 
-<form
-    id="positionImportForm"
-    action="{{ url_for('admin.importPositions') }}"
-    method="post"
->
+<form id="positionImportForm" action="{{ url_for('admin.importPositions') }}" method="post">
     {% if csrf_token is defined %}
-        <input
-            type="hidden"
-            name="csrf_token"
-            value="{{ csrf_token() }}"
-        >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% endif %}
-
     <div class="container-fluid">
         <div class="row">
-            <div class="col-md-12">
-                <h3>Box Connection</h3>
-
-                <div class="form-group">
-                    <label for="boxClientID">Box Client ID:</label>
-                    <input
-                        type="text"
-                        id="boxClientID"
-                        class="form-control"
-                        autocomplete="off"
-                        spellcheck="false"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="boxClientSecret">
-                        Box Client Secret:
-                    </label>
-                    <input
-                        type="password"
-                        id="boxClientSecret"
-                        class="form-control"
-                        autocomplete="off"
-                        spellcheck="false"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="boxAccessToken">
-                        Box Access Token:
-                    </label>
-                    <input
-                        type="password"
-                        id="boxAccessToken"
-                        class="form-control"
-                        autocomplete="off"
-                        spellcheck="false"
-                        required
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label for="boxFolderID">Box Folder ID:</label>
-                    <input
-                        type="text"
-                        id="boxFolderID"
-                        class="form-control"
-                        value="405069205932"
-                        inputmode="numeric"
-                        pattern="[0-9]+"
-                        required
-                    >
-                </div>
-            </div>
-
+            <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#boxModal">
+                Launch demo modal
+            </button>
             <div class="col-md-12">
                 <h3>Import Filters</h3>
 
@@ -205,4 +134,44 @@
         </div>
     </div>
 </form>
+
+<!-- Box Connection Modal -->
+<div class="modal" tabindex="-1" role="dialog" id="boxModal">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Box Connection</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body col-md-12">
+            <div class="form-group">
+                <label for="boxClientID">Box Client ID:</label>
+                <input type="text" id="boxClientID" class="form-control" autocomplete="off" spellcheck="false" required>
+            </div>
+            <div class="form-group">
+                <label for="boxClientSecret">
+                    Box Client Secret:
+                </label>
+                <input type="password" id="boxClientSecret" class="form-control" autocomplete="off" spellcheck="false" required>
+            </div>
+            <div class="form-group">
+                <label for="boxAccessToken">
+                    Box Access Token:
+                </label>
+                <input type="password" id="boxAccessToken" class="form-control" autocomplete="off" spellcheck="false" required>
+            </div>
+            <div class="form-group">
+                <label for="boxFolderID">Box Folder ID:</label>
+                <input type="text" id="boxFolderID" class="form-control" value="405069205932" inputmode="numeric" pattern="[0-9]+" required>
+            </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary">Save changes</button>
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
 {% endblock %}
