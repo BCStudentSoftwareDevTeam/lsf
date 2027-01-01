@@ -1,29 +1,29 @@
 {% extends "base.html" %}
 
 {% block scripts %}
-{{ super() }}
-<script
-    type="text/javascript"
-    src="{{ url_for('static', filename='js/positionimport.js') }}?u={{ lastStaticUpdate }}"
-></script>
+    {{ super() }}
+    <script type="text/javascript" src="{{ url_for('static', filename='js/positionimport.js') }}?u={{ lastStaticUpdate }}"></script>
 {% endblock %}
 
 {% block app_content %}
 <div class="text-center">
     <h2>Import Position Descriptions</h2>
-    <p>
-        Existing records with the same position code, revision date, and status will be skipped.
-    </p>
+    <p>Existing records with the same position code, revision date, and status will be skipped.</p>
 </div>
 
 <div class="container-fluid">
     <div class="row">
         <div class="col-md-12">
-            <div id="boxConnectionStatus" class="alert alert-warning" role="status" aria-live="polite">
-                The application is not connected to Box. Connect to Box before importing documents.
-            </div>
+            <p id="boxConnectionStatus" class="{{ 'text-success' if boxConnected else 'text-danger' }}"
+               role="status" aria-live="polite" data-connected="{{ 'true' if boxConnected else 'false' }}">
+                {% if boxConnected %}
+                    Connected to Box.
+                {% else %}
+                    The application is not connected to Box. Connect to Box before importing documents.
+                {% endif %}
+            </p>
             <button type="button" id="boxConnectionButton" class="btn btn-primary" data-toggle="modal" data-target="#boxModal">
-                Connect to Box
+                {{ 'Change Box Connection' if boxConnected else 'Connect to Box' }}
             </button>
         </div>
     </div>
@@ -32,8 +32,10 @@
         {% if csrf_token is defined %}
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% endif %}
-        <fieldset id="importFilters" disabled>
+
+        <fieldset id="importFilters" {% if not boxConnected %}disabled{% endif %}>
             <h3>Import Filters</h3>
+
             <p class="help-block">
                 Leave filters blank to include all available departments, WLS levels, and revision years.
             </p>
@@ -43,6 +45,7 @@
                     <label for="importDepartment">Department:</label>
                     <select id="importDepartment" name="departmentID" class="form-control">
                         <option value="">All departments</option>
+
                         {% for department in departments %}
                             <option value="{{ department.departmentID }}">
                                 {{ department.DEPT_NAME }} — {{ department.ORG or 'No ORG' }}
@@ -56,6 +59,7 @@
                         {% endfor %}
                     </select>
                 </div>
+
                 <div class="col-sm-6 form-group">
                     <label for="importWls">WLS Level:</label>
                     <select id="importWls" name="wls" class="form-control">
@@ -78,10 +82,11 @@
                 </div>
             </div>
             <div class="text-center form-group">
-                <button type="submit" id="importSelectedButton" class="btn btn-primary" disabled>
+                <button type="submit" id="importSelectedButton" class="btn btn-primary" {% if not boxConnected %}disabled{% endif %}>
                     Import Matching Documents
                 </button>
-                <button type="button" id="importAllButton" class="btn btn-default" disabled>
+
+                <button type="button" id="importAllButton" class="btn btn-default" {% if not boxConnected %}disabled{% endif %}>
                     Import All Documents
                 </button>
             </div>
@@ -89,6 +94,8 @@
         <div id="importResult" role="status" aria-live="polite"></div>
     </form>
 </div>
+
+<!-- Box Connection Modal -->
 <div class="modal fade" id="boxModal" tabindex="-1" role="dialog" aria-labelledby="boxModalTitle">
     <div class="modal-dialog" role="document">
         <form id="boxConnectionForm" class="modal-content"
@@ -97,14 +104,14 @@
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
+
                 <h4 class="modal-title" id="boxModalTitle">Box Connection</h4>
             </div>
-
             <div class="modal-body">
                 <p class="help-block">
-                    Credentials are held in this page's memory only. You will need to reconnect after refreshing or leaving this page.
+                    Your Box connection is cached temporarily for your LSF account. Reconnect when it expires.
                 </p>
-                <div id="boxConnectionError" role="alert" class="alert alert-danger hidden"></div>
+                <div id="boxConnectionError" role="alert" class="text-danger hidden"></div>
                 <div class="form-group">
                     <label for="boxClientID">Box Client ID:</label>
                     <input type="text" id="boxClientID" class="form-control" autocomplete="off" spellcheck="false" required>
@@ -122,11 +129,11 @@
                     <input type="text" id="boxFolderID" class="form-control" value="405069205932" inputmode="numeric" pattern="[0-9]+" required>
                 </div>
             </div>
-
             <div class="modal-footer">
                 <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
                 <button type="submit" id="connectBoxButton" class="btn btn-primary">Connect</button>
             </div>
+
         </form>
     </div>
 </div>
