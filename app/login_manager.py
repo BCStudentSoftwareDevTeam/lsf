@@ -5,6 +5,7 @@ from app.models.user import User, DoesNotExist
 from app.models.term import Term
 from app.logic.userInsertFunctions import  createSupervisorFromTracy, createStudentFromTracy, updateUserFromTracy, createUser
 from app.logic.tracy import InvalidUserException
+from app.logic.boxPositionManager import clearBoxConnection
 
 def getUsernameFromEnv(env):
     envK = "eppn"
@@ -21,6 +22,9 @@ def logout():
     """
     if 'username' in session:
         print("Logging out", session['username'])
+
+    clearBoxConnection(getUsernameFromEnv(request.environ))
+
     session.clear()
 
     url ="/"
