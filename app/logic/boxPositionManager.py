@@ -4,6 +4,7 @@ import re
 
 import mammoth
 from boxsdk import OAuth2, Client
+from boxsdk.exception import BoxAPIException
 from bs4 import BeautifulSoup
 
 from app.models.department import Department
@@ -351,6 +352,10 @@ class BoxPositionImporter:
                     summary["existing"] += 1
 
             except Exception as error:
+                # An expired token invalidates the entire connection.
+                if isinstance(error, BoxAPIException) and error.status == 401:
+                    raise
+
                 summary["failed"] += 1
                 summary["errors"].append({
                     "file": item.name,
